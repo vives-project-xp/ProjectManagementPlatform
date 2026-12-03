@@ -3,10 +3,11 @@
     media/.venv/Scripts/python.exe media/assemble.py [--preview]
 
 Reads media/work/recording/ (from record.py), media/work/upload/quality.json
-(from quality.py: what the platform's Quality check really measured) and
-media/stats.json (from stats.py), and draws every frame itself: the camera
-(zooms), the cursor and click rings, the subtitles, the title card, the
-Quality check overlay and the closing part. ffmpeg (from imageio-ffmpeg) only
+(from quality.py: what the platform's Quality check really measured),
+media/workflow.json (from workflow_data.py) and media/stats.json (from
+stats.py), and draws every frame itself: the camera (zooms), the cursor and
+click rings, the subtitles, the title card, the Quality check overlay and the
+"How we built it" part (workflow.py). ffmpeg (from imageio-ffmpeg) only
 encodes. --preview writes media/work/preview.mp4 instead.
 """
 
@@ -15,181 +16,50 @@ import math
 import subprocess
 import sys
 from functools import cache, lru_cache
-from pathlib import Path
 
-import httpx
 import imageio_ffmpeg
-from PIL import Image, ImageDraw, ImageEnhance, ImageFont
+import workflow
+from PIL import Image, ImageDraw, ImageEnhance
+from style import (
+    BLACK,
+    FPS,
+    GREY,
+    MEDIA,
+    RED,
+    SAND,
+    WHITE,
+    WORK,
+    H,
+    W,
+    check_mark,
+    draw_caption,
+    ease,
+    fade,
+    font,
+    lerp,
+    logo,
+    out_back,
+    rise,
+)
 
-MEDIA = Path(__file__).resolve().parent
-WORK = MEDIA / "work"
 RECORDING = WORK / "recording"
-FONTS = WORK / "fonts"
-LOGO = MEDIA.parent / "frontend" / "src" / "pmp_frontend" / "static" / "vives-logo.png"
-
-W, H, FPS = 1920, 1080, 30
-# House style (Huisstijlgids): VIVES red, black, white, sand; one accent.
-RED = (224, 0, 32)
-BLACK = (30, 30, 30)
-WHITE = (255, 255, 255)
-SAND = (239, 238, 233)
-GREY = (120, 120, 120)  # 60% black
-TEAL = (44, 123, 114)  # accent, for the pass marks only
 
 CROSSFADE = 0.4
 CAMERA_SECONDS = 0.7
 
-# The storyboard: what is shown, in order, and how long each part may take.
-# A scene is sped up evenly to fit its seconds.
-STORYBOARD = [
-    ("card", "title", 4.0),
-    ("scene", "1-project", 10.4),
-    ("scene", "2-planning", 8.0),
-    ("scene", "3-weekly-update", 15.6),
-    ("scene", "4-review", 10.8),
-    ("scene", "5-chat", 5.0),
-    ("card", "closing", 8.4),
+# The storyboard: the title card, the recorded scenes with the seconds each
+# may take (a scene is sped up evenly to fit), then the beats of "How we
+# built it" (workflow.BEATS).
+TITLE_SECONDS = 4.0
+SCENES = [
+    ("1-project", 10.4),
+    ("2-planning", 8.0),
+    ("3-weekly-update", 15.6),
+    ("4-review", 10.8),
+    ("5-chat", 5.0),
 ]
 # How long an overlay freezes its scene.
 INSERTS = {"quality": 7.4}
-
-
-# Fonts: Poppins (house style; regular, medium and light only), else Arial.
-
-
-def font(weight: str, size: int) -> ImageFont.FreeTypeFont:
-    return _font(weight, int(size))
-
-
-@cache
-def _font(weight: str, size: int) -> ImageFont.FreeTypeFont:
-    path = FONTS / f"Poppins-{weight}.ttf"
-    if not path.exists():
-        FONTS.mkdir(parents=True, exist_ok=True)
-        url = f"https://raw.githubusercontent.com/google/fonts/main/ofl/poppins/{path.name}"
-        try:
-            path.write_bytes(
-                httpx.get(url, timeout=30, follow_redirects=True)
-                .raise_for_status()
-                .content
-            )
-        except httpx.HTTPError:
-            print("Poppins couldn't be downloaded; using Arial.")
-            return ImageFont.truetype("arial.ttf", size)
-    return ImageFont.truetype(str(path), size)
-
-
-# Small helpers
-
-
-def ease(x: float) -> float:
-    x = min(1.0, max(0.0, x))
-    return x * x * (3 - 2 * x)
-
-
-def out_back(x: float) -> float:
-    """Overshoots a little: for things that pop in."""
-    x = min(1.0, max(0.0, x))
-    return 1 + 2.2 * (x - 1) ** 3 + 1.2 * (x - 1) ** 2
-
-
-def lerp(a: float, b: float, x: float) -> float:
-    return a + (b - a) * x
-
-
-def fade(colour: tuple, alpha: float) -> tuple:
-    return (*colour[:3], int(255 * min(1.0, max(0.0, alpha))))
-
-
-def text_width(text: str, face: ImageFont.FreeTypeFont) -> float:
-    return face.getlength(text)
-
-
-def wrap(text: str, face: ImageFont.FreeTypeFont, width: float) -> list[str]:
-    lines, line = [], ""
-    for word in text.split():
-        trial = f"{line} {word}".strip()
-        if line and text_width(trial, face) > width:
-            lines.append(line)
-            line = word
-        else:
-            line = trial
-    return lines + [line]
-
-
-def check_mark(
-    draw: ImageDraw.ImageDraw,
-    x: float,
-    y: float,
-    r: float,
-    ok: bool,
-    alpha: float = 1.0,
-) -> None:
-    """A round pass (teal, tick) or fail (red, cross) mark around (x, y)."""
-    draw.ellipse((x - r, y - r, x + r, y + r), fill=fade(TEAL if ok else RED, alpha))
-    stroke = max(2, int(r / 4))
-    white = fade(WHITE, alpha)
-    if ok:
-        draw.line(
-            [
-                (x - r * 0.45, y + r * 0.02),
-                (x - r * 0.12, y + r * 0.36),
-                (x + r * 0.46, y - r * 0.3),
-            ],
-            fill=white, width=stroke, joint="curve",
-        )  # fmt: skip
-    else:
-        d = r * 0.36
-        draw.line([(x - d, y - d), (x + d, y + d)], fill=white, width=stroke)
-        draw.line([(x - d, y + d), (x + d, y - d)], fill=white, width=stroke)
-
-
-def logo(height: int) -> Image.Image:
-    """The VIVES logo, only ever scaled in proportion (never changed)."""
-    image = Image.open(LOGO).convert("RGBA")
-    return image.resize(
-        (round(image.width * height / image.height), height), Image.LANCZOS
-    )
-
-
-# Subtitles
-
-
-@lru_cache(maxsize=64)
-def caption_image(text: str) -> Image.Image:
-    """A subtitle: white on a black bar with rounded corners, at most 2 lines."""
-    face = font("Regular", 38)
-    lines = wrap(text, face, 1500)
-    if len(lines) == 2:
-        # Two lines of about the same length, not one word left over.
-        narrow = 1500
-        while narrow > 400 and len(wrap(text, face, narrow - 40)) == 2:
-            narrow -= 40
-        lines = wrap(text, face, narrow)
-    width = int(max(text_width(line, face) for line in lines)) + 80
-    height = 56 * len(lines) + 36
-    image = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(image)
-    draw.rounded_rectangle((0, 0, width - 1, height - 1), radius=18, fill=(*BLACK, 235))
-    for number, line in enumerate(lines):
-        draw.text(
-            (width / 2, 18 + 28 + 56 * number), line, font=face, fill=WHITE, anchor="mm"
-        )
-    return image
-
-
-def draw_caption(
-    frame: Image.Image, text: str, alpha: float, top: bool = False
-) -> None:
-    if not text or alpha <= 0:
-        return
-    image = caption_image(text)
-    if alpha < 1:
-        image = image.copy()
-        image.putalpha(image.getchannel("A").point(lambda a: int(a * alpha)))
-    # Bottom (or top) centre, clear of the edge (title-safe).
-    y = 64 if top else H - 64 - image.height
-    frame.paste(image, ((W - image.width) // 2, y), image)
 
 
 # The cursor
@@ -508,36 +378,20 @@ OVERLAYS = {"quality": quality_overlay}
 
 
 class Card:
-    def __init__(self, name: str, seconds: float) -> None:
+    """A part drawn from scratch: `draw(t, length)` gives the picture; the
+    subtitle, if any, goes over it."""
+
+    def __init__(self, name: str, seconds: float, draw, caption: str = "") -> None:
         self.name = name
         self.duration = seconds
-        self.draw = {"title": title_card, "closing": closing_card}[name]
+        self.draw = draw
+        self.caption = caption
 
     def frame(self, t: float) -> Image.Image:
-        return self.draw(min(max(t, 0.0), self.duration), self.duration)
-
-
-def rise(
-    draw_text,
-    t: float,
-    start: float,
-    x: float,
-    y: float,
-    text: str,
-    face,
-    colour,
-    anchor="mm",
-) -> None:
-    """Text that fades in while rising a little."""
-    x_in = ease((t - start) / 0.5)
-    if x_in > 0:
-        draw_text(
-            (x, y + 24 * (1 - x_in)),
-            text,
-            font=face,
-            fill=fade(colour, x_in),
-            anchor=anchor,
-        )
+        t = min(max(t, 0.0), self.duration)
+        frame = self.draw(t, self.duration)
+        draw_caption(frame, self.caption, ease(t / 0.3))
+        return frame
 
 
 def title_card(t: float, length: float) -> Image.Image:
@@ -574,137 +428,17 @@ def title_card(t: float, length: float) -> Image.Image:
     return frame
 
 
-STEPS = [
-    ("Discovery", "questions first"),
-    ("Spec", "a GitHub Issue"),
-    ("Tickets", "small, in order"),
-    ("Implement", "one ticket at a time"),
-    ("Pull request", "reviewed"),
-    ("CI", "lint and tests"),
-    ("Deploy", "to the VIVES server"),
-]
-
-
-@cache
-def stats() -> dict:
-    return json.loads((MEDIA / "stats.json").read_text(encoding="utf-8"))
-
-
-def closing_card(t: float, length: float) -> Image.Image:
-    frame = Image.new("RGB", (W, H), WHITE)
-    draw = ImageDraw.Draw(frame, "RGBA")
-    rise(
-        draw.text, t, 0.0, 140, 150, "How we built it", font("Regular", 76), BLACK, "lm"
-    )
-    draw.rectangle((140, 208, 140 + 180 * ease((t - 0.2) / 0.6), 216), fill=RED)
-    rise(
-        draw.text, t, 0.3, 140, 268,
-        "A student team and an AI-assisted workflow (Claude Code), "
-        "the same steps for every feature",
-        font("Light", 32), BLACK, "lm",
-    )  # fmt: skip
-
-    # The seven steps, lighting up one after the other.
-    gap = 34
-    width = (W - 280 - gap * (len(STEPS) - 1)) / len(STEPS)
-    top = 370
-    for number, (name, note) in enumerate(STEPS):
-        start = 0.8 + number * 0.42
-        x_in = ease((t - start) / 0.35)
-        if x_in <= 0:
-            continue
-        left = 140 + number * (width + gap)
-        current = start <= t < start + 0.42 and number < len(STEPS) - 1
-        fill = RED if current or (number == len(STEPS) - 1 and t >= start) else BLACK
-        lift = 18 * (1 - x_in)
-        draw.rounded_rectangle(
-            (left, top + lift, left + width, top + 96 + lift),
-            radius=48,
-            fill=fade(fill, x_in),
-        )
-        draw.text(
-            (left + width / 2, top + 48 + lift), name, font=font("Regular", 30),
-            fill=fade(WHITE, x_in), anchor="mm",
-        )  # fmt: skip
-        draw.text(
-            (left + width / 2, top + 136), note, font=font("Regular", 21),
-            fill=fade(GREY, x_in), anchor="mm",
-        )  # fmt: skip
-        if number:
-            # The arrow from the step before.
-            x = left - gap / 2
-            draw.line(
-                [(x - 9, top + 48), (x + 7, top + 48)], fill=fade(BLACK, x_in), width=4
-            )
-            draw.polygon(
-                [(x + 11, top + 48), (x + 1, top + 40), (x + 1, top + 56)],
-                fill=fade(BLACK, x_in),
-            )
-
-    # The repository's own numbers (media/stats.py), counting up.
-    numbers = stats()
-    counters = [
-        (numbers["specs"], "specs"),
-        (numbers["tickets"], "tickets"),
-        (numbers["merged_pull_requests"], "merged pull requests"),
-        (numbers["tests"], "automated tests"),
-    ]
-    column = (W - 280) / len(counters)
-    for number, (value, label) in enumerate(counters):
-        start = 3.9 + number * 0.3
-        x_in = ease((t - start) / 0.4)
-        if x_in <= 0:
-            continue
-        x = 140 + column * (number + 0.5)
-        draw.rounded_rectangle(
-            (x - column / 2 + 16, 600, x + column / 2 - 16, 840),
-            radius=24,
-            fill=fade(SAND, x_in),
-        )
-        shown = round(value * ease((t - start) / 1.1))
-        draw.text(
-            (x, 692),
-            str(shown),
-            font=font("Regular", 104),
-            fill=fade(BLACK, x_in),
-            anchor="mm",
-        )
-        draw.text(
-            (x, 790),
-            label,
-            font=font("Regular", 30),
-            fill=fade(BLACK, x_in),
-            anchor="mm",
-        )
-
-    rise(
-        draw.text, t, 5.3, 140, 950,
-        "github.com/vives-project-xp/ProjectManagementPlatform",
-        font("Regular", 30), BLACK, "lm",
-    )  # fmt: skip
-    rise(
-        draw.text, t, 5.3, 140, 996,
-        f"Numbers counted from the repository on {numbers['counted_on']}",
-        font("Regular", 21), GREY, "lm",
-    )  # fmt: skip
-    mark = logo(110)
-    alpha = ease((t - 5.3) / 0.5)
-    if alpha > 0:
-        faded = mark.copy()
-        faded.putalpha(mark.getchannel("A").point(lambda a: int(a * alpha)))
-        frame.paste(faded, (W - 140 - mark.width, 918), faded)
-    return frame
-
-
 # Putting it together
 
 
 def main() -> None:
     preview = "--preview" in sys.argv
     target = WORK / "preview.mp4" if preview else MEDIA / "promo.mp4"
-    parts = [
-        Card(name, seconds) if kind == "card" else Scene(name, seconds)
-        for kind, name, seconds in STORYBOARD
+    parts = [Card("title", TITLE_SECONDS, title_card)]
+    parts += [Scene(name, seconds) for name, seconds in SCENES]
+    parts += [
+        Card(beat.name, beat.seconds, beat.draw, beat.caption)
+        for beat in workflow.BEATS
     ]
     starts, moment = [], 0.0
     for part in parts:
