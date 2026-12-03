@@ -22,6 +22,7 @@ from pmp_frontend import (
     users_page,
     vives_login,
     vives_login_page,
+    web_push,
 )
 from pmp_frontend.github_username import github_username_card
 from pmp_frontend.shell import (
@@ -46,10 +47,31 @@ def _notifications_card(user: api.CurrentUser) -> None:
             timeout=60,
         )
         state.text = PERMISSION.get(answer, PERMISSION["default"])
+        # Allowed: this browser also gets pushes without an open tab (#171).
+        if answer == "granted" and await web_push.start(token()):
+            state.text = (
+                "This browser shows notifications, also when no tab of the site "
+                "is open."
+            )
 
     async def test() -> None:
         """Shows one notification now, so a blocked browser or Windows/Mac
-        setting is easy to tell apart from the platform."""
+        setting is easy to tell apart from the platform. Through Web Push
+        when this browser has it (#171)."""
+        if app.storage.user.get(web_push.PUSH_KEY):
+            try:
+                sent = await api.push_test(token())
+            except api.ApiError as error:
+                state.text = error.message
+                return
+            if sent:
+                state.text = (
+                    f"Sent as a push to {sent} browser{'s' if sent != 1 else ''}. "
+                    "Nothing appeared? Allow notifications for this browser in "
+                    "Windows (Settings → System → Notifications), macOS or your "
+                    "Linux desktop, and switch off Do not disturb."
+                )
+                return
         answer = await ui.run_javascript(TEST_NOTIFICATION, timeout=10)
         if answer == "shown":
             state.text = (
@@ -186,6 +208,8 @@ def _waiting_card(to: str | None) -> None:
 
 
 def register_pages() -> None:
+    web_push.register()
+
     @ui.page("/")
     async def start_page() -> Response:
         user = await guard()

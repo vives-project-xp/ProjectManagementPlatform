@@ -181,7 +181,7 @@ The messages of others in a Chat after the last one a User has seen; opening the
 _Avoid_: New messages, notifications
 
 **Browser notification**:
-A Windows/Mac notification the platform shows through the browser after a one-time "Allow notifications", while a tab of the site is open (also minimised or in the background). For every new message of others in the User's own Chats (the ones the Unread badge counts), except while that Chat is open in a visible tab: "<name> in <Project title>: <first 100 characters>", "@ " in front when it mentions them; clicking it opens the Chat. Switched off per User on My account ("Chat notifications", on by default); there are never chat emails. TikTok alerts use it too.
+A Windows/Mac notification the platform shows through the browser after a one-time "Allow notifications", while a tab of the site is open (also minimised or in the background). For every new message of others in the User's own Chats (the ones the Unread badge counts), except while that Chat is open in a visible tab: "<name> in <Project title>: <first 100 characters>", "@ " in front when it mentions them; clicking it opens the Chat. Switched off per User on My account ("Chat notifications", on by default); there are never chat emails. TikTok alerts use it too. Since #171 it comes as a **Web Push** when the server has VAPID keys: then it also arrives without an open tab (while the browser runs), per browser that allowed notifications, and that browser's tabs no longer show it themselves.
 _Avoid_: Push notification, notification (alone)
 
 **Makers**:

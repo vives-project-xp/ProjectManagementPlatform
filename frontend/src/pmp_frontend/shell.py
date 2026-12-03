@@ -11,7 +11,7 @@ from nicegui import app, ui
 from nicegui.elements.mixins.value_element import ValueElement
 from starlette.responses import Response
 
-from pmp_frontend import api
+from pmp_frontend import api, web_push
 from pmp_frontend.theme import frame
 
 TOKEN_KEY = "token"
@@ -92,6 +92,9 @@ async def guard(
 
 
 async def _logout() -> None:
+    stored_token = app.storage.user.get(TOKEN_KEY)
+    if stored_token:
+        await web_push.stop(stored_token)
     stored_token = app.storage.user.pop(TOKEN_KEY, None)
     if stored_token:
         # Forgetting the token is what logs out; a failing call changes nothing.
@@ -166,6 +169,8 @@ NOTIFY_SECONDS = 60.0
 # click opens that Chat.
 NOTIFY_SCRIPT = """<script>
 window.pmpNotify = function (items) {
+  // A browser with Web Push (#171) gets these as pushes instead.
+  if (window.pmpPush) return;
   if (!("Notification" in window)) return;
   if (Notification.permission !== "granted") return;
   let last = 0;
@@ -193,6 +198,7 @@ window.pmpNotify = function (items) {
 };
 // TikTok alerts (#151): each one (a slideshow in one state) only once.
 window.pmpAlert = function (items) {
+  if (window.pmpPush) return;
   if (!("Notification" in window)) return;
   if (Notification.permission !== "granted") return;
   let shown = [];
@@ -251,6 +257,7 @@ def _browser_notifications(alert_badges: dict[str, ui.badge]) -> None:
     notifications, when the browser allows them (#148, #151), and count the
     TikTok alerts on their menu items."""
     ui.add_body_html(NOTIFY_SCRIPT)
+    ui.add_body_html(web_push.PAGE_SCRIPT)
     seen: dict[str, int | None] = {"since": None}
 
     async def look() -> None:
@@ -274,7 +281,12 @@ def _browser_notifications(alert_badges: dict[str, ui.badge]) -> None:
                 f"window.pmpAlert && window.pmpAlert({json.dumps(alert_items(alerts))})"
             )
 
-    ui.timer(0.5, look, once=True)
+    async def start() -> None:
+        # Web Push first (#171), so this browser's tabs don't show the same.
+        await web_push.start(token())
+        await look()
+
+    ui.timer(0.5, start, once=True)
     ui.timer(NOTIFY_SECONDS, look)
 
 

@@ -4,6 +4,7 @@ from urllib.parse import quote
 
 from fastapi import (
     APIRouter,
+    BackgroundTasks,
     Depends,
     File,
     Form,
@@ -20,7 +21,7 @@ from pmp_backend.api.deps import CurrentUserDep, SessionDep, SettingsDep
 from pmp_backend.api.schemas import PersonOut, UserOut
 from pmp_backend.domain import ProjectStatus
 from pmp_backend.models import CHAT_REACTIONS, ChatFile, ChatMessage, User
-from pmp_backend.services import chat, slideshows, users
+from pmp_backend.services import chat, push, slideshows, users
 
 router = APIRouter(prefix="/api", tags=["chat"])
 
@@ -368,6 +369,8 @@ def search(
 )
 def send_message(
     project_id: int,
+    request: Request,
+    background: BackgroundTasks,
     session: SessionDep,
     settings: SettingsDep,
     user: CurrentUserDep,
@@ -400,6 +403,13 @@ def send_message(
         reply_to_id=reply_to_id,
     )
     board.stopped(project_id, user.id)
+    # Web Push (#171) after the answer, so it never slows the message down.
+    background.add_task(
+        push.in_background,
+        request.app.state.sessionmaker,
+        request.app.state.pusher,
+        message.id,
+    )
     return _one(session, user, message)
 
 

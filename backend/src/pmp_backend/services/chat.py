@@ -652,6 +652,11 @@ def people(session: Session, user: User, project_id: int) -> list[ChatPerson]:
     return _chat_people(session, readable_project(session, user, project_id))
 
 
+def chat_people_of(session: Session, project: Project) -> list[ChatPerson]:
+    """The Chat people of a Project, without an access check (Web Push, #171)."""
+    return _chat_people(session, project)
+
+
 def _chat_people(session: Session, project: Project) -> list[ChatPerson]:
     found = [ChatPerson(project.product_owner, PRODUCT_OWNER)]
     found += [ChatPerson(member, MEMBER) for member in project.members]

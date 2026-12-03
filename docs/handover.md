@@ -30,6 +30,7 @@ Every external account below is swapped the same way:
 | TikTok app | `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`, `TIKTOK_REDIRECT_URI` | then **Social media → TikTok → Connect again** (the old tokens belong to the old app); the card says "Connected as …" |
 | TikTok account only | nothing in `.env` | **Social media → TikTok → Connect again**, logged in with the other TikTok account |
 | VIVES login | the **VIVES login** screen, or `AUTHENTIK_*` | a Setup test on the **VIVES login** screen ([`authentik.md`](authentik.md)) |
+| Web Push keys | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (section 12b) | **My account → Send a test notification** says "Sent as a push" |
 
 ## 1. What is replaced
 
@@ -168,6 +169,7 @@ Empty or missing optional settings switch that feature off (the platform keeps w
 | `PUBLIC_MEDIA_URL` | | Section 2: the public address Instagram/TikTok download photos from |
 | `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`, `TIKTOK_REDIRECT_URI` | | Section 9 |
 | `AUTHENTIK_ISSUER_URL`, `AUTHENTIK_CLIENT_ID`, `AUTHENTIK_CLIENT_SECRET` | | VIVES login, as an alternative to the VIVES login screen ([`authentik.md`](authentik.md)) |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | | Web Push (section 12b). `VAPID_SUBJECT` defaults to `SITE_URL` |
 | `TIKTOK_VERIFICATION_FILE`, `TIKTOK_VERIFICATION_CONTENT` | | Section 9: TikTok's URL-prefix verification of `PUBLIC_MEDIA_URL/social/` |
 | `FOOTER_INSTAGRAM`, `FOOTER_TIKTOK`, `FOOTER_YOUTUBE`, `FOOTER_LINKEDIN`, `FOOTER_PRIVACY_URL`, `FOOTER_ADDRESS` | | The footer links; empty keeps the VIVES default, `none` hides one |
 | `BACKUP_PATH` | | Where backups go, default `/opt/pmp/backups` |
@@ -187,6 +189,16 @@ COMPOSE_PROJECT_NAME=pmp docker compose --env-file /opt/pmp/.env up -d --no-buil
 
 (After changing nginx's config: `docker restart pmp-ingress-1`.) The site is unreachable for a few seconds. Check it with `curl -s https://<hostname>/api/health`, which should answer `{"status":"ok","database":"ok"}`.
 
+## 12b. Web Push keys
+
+Notifications reach browsers even without an open tab through **Web Push** (#171). It needs one key pair of the server (VAPID); no external account.
+
+1. Make a pair on the VM: `docker exec pmp-backend-1 pmp-vapid-keys`. It prints two lines.
+2. Put `VAPID_PUBLIC_KEY=…` and `VAPID_PRIVATE_KEY=…` in `/opt/pmp/.env` and recreate the backend (section 12).
+3. Check: **My account → Allow notifications in this browser**, then **Send a test notification**.
+
+Without the keys everything still works: notifications then only come from an open tab of the site. **New keys** (e.g. after a leak) make every browser subscribe again by itself at its next visit; until then, those browsers get no pushes. Keep the keys only in `.env`.
+
 ## 13. Checklist
 
 - [x] Hostname + certificate (`projectmanagement.voltlab.net`, VIVES' nginx), `SITE_URL`, `/social/*` reachable
@@ -199,4 +211,5 @@ COMPOSE_PROJECT_NAME=pmp docker compose --env-file /opt/pmp/.env up -d --no-buil
 - [ ] Instagram: VIVES Business account, VIVES Meta app + App Review; the team's app handed over or removed; test Reel deleted
 - [ ] TikTok: VIVES developer organisation + app + audit, Connect again; the team's app handed over or removed; test video deleted
 - [x] VIVES login on, Test login removed, test Users and test data removed
+- [ ] Web Push keys in `.env` (`pmp-vapid-keys`)
 - [ ] VM root password changed; backups copied off the VM

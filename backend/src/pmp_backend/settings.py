@@ -73,6 +73,12 @@ class Settings(DatabaseSettings):
     # Without all three VIVES login is off; the setup screen (#162) is the other
     # way to set them. The redirect URI is SITE_URL + /auth/callback.
     authentik_issuer_url: str | None = None
+    # Web Push (#171): the server's VAPID key pair (`pmp-vapid-keys` makes one)
+    # and who the push services may contact (default: SITE_URL). Without the
+    # keys there is no push; notifications come from open tabs as before.
+    vapid_public_key: str | None = None
+    vapid_private_key: str | None = None
+    vapid_subject: str | None = None
     authentik_client_id: str | None = None
     authentik_client_secret: SecretStr | None = None
     # TikTok's URL-prefix verification (#150): the file name TikTok gives (e.g.

@@ -799,6 +799,8 @@ class WeeklySlideshow(Base):
         ForeignKey("users.id", ondelete="SET NULL")
     )
     posted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The TikTok alert state already sent to staff as a Web Push (#171).
+    pushed_state: Mapped[str | None] = mapped_column(String(20))
 
     photos: Mapped[list["WeeklySlideshowPhoto"]] = relationship(
         lazy="selectin",
@@ -925,3 +927,21 @@ class ChannelToken(Base):
     refresh_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     account_name: Mapped[str | None] = mapped_column(String(200))
     connected_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class PushSubscription(Base):
+    """One browser that allowed notifications (Web Push, #171): where the push
+    service takes the User's notifications, with its encryption keys."""
+
+    __tablename__ = "push_subscriptions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    endpoint: Mapped[str] = mapped_column(Text, unique=True)
+    p256dh: Mapped[str] = mapped_column(String(200))
+    auth: Mapped[str] = mapped_column(String(100))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
