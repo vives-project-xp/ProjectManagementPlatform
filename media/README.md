@@ -1,13 +1,9 @@
 # Promo video
 
-`promo.mp4` is a one-minute promo of the platform (1920×1080, H.264, no sound,
-English subtitles burned in): a Teacher creates a Project and adds Members,
-plans a deadline, a Student writes a Weekly update with photos, the Quality
-check, the AI's Post suggestion and its Review, the Chat, and how the team
-built it.
-
-Everything in it is recorded from the real site running **locally**, on a
-database of its own with invented people. It never touches the live site.
+`promo.mp4` is a promo of the platform of about a minute and a half
+(1920×1080, H.264, no sound, English subtitles burned in). The first 50
+seconds show the site at work; the last 40 show how the team built it, by
+following one feature (the Quality check) through the workflow.
 
 | Start | Part |
 |---|---|
@@ -17,7 +13,20 @@ database of its own with invented people. It never touches the live site.
 | 0:21 | A Student writes the Weekly update and uploads photos; the Quality check (overlay); the kept photos and the refusal |
 | 0:36 | The AI's Post suggestion, its Review, Post |
 | 0:47 | The Project's Chat |
-| 0:51 | How we built it |
+| 0:51 | How we built it: the seven steps |
+| 0:54 | Discovery: 26 questions, and three decisions as the spec records them |
+| 0:59 | Spec: issue #110, its sections and one of its user stories |
+| 1:03 | Tickets: #111 to #118 with what each waits for |
+| 1:07 | Implement: ticket #112, its acceptance criteria, the thresholds in the code, its tests |
+| 1:12 | Pull request #120: its size and a line of its description |
+| 1:16 | CI: the checks of that change with their durations |
+| 1:20 | Deploy: the steps of that Deploy run |
+| 1:23 | What stays written down: `CONTEXT.md`, an ADR, the changelog |
+| 1:27 | The repository's numbers and address |
+
+Everything of the site is recorded from the real site running **locally**,
+on a database of its own with invented people. It never touches the live
+site.
 
 ## What is real and what is not
 
@@ -37,17 +46,23 @@ database of its own with invented people. It never touches the live site.
 - **The photos** are CC0 photos from Wikimedia Commons (`photos/CREDITS.md`).
   The two refused ones are a blurred and a darkened copy, made by `quality.py`.
 - **The people and Projects** are invented (`seed.py`).
-- **The numbers in the closing part** are counted from this repository by
-  `stats.py` (`stats.json`).
-- The cursor, zooms, subtitles, title card, Quality check overlay and closing
-  part are drawn by `assemble.py`.
+- **"How we built it"** shows real artefacts of this repository, collected by
+  `workflow_data.py` into `workflow.json`: the texts of spec #110, ticket #112
+  and pull request #120, the tickets' blocked-by links, the steps and
+  durations of that merge's CI and Deploy runs, the constants in `media.py`,
+  the test names, the `CONTEXT.md` term, the ADR and the changelog entry. They
+  are **drawn** by `workflow.py` in the house style, not recorded from
+  GitHub's pages, so no names or pictures of people appear. The numbers at the
+  end are counted by `stats.py` (`stats.json`).
+- The cursor, zooms, subtitles, title card and Quality check overlay are drawn
+  by `assemble.py`.
 
 ## Record it again
 
-Needs Docker, `uv`, the `gh` CLI (only for `stats.py`) and, for the real AI,
-an `LLM_API_KEY` (in the environment, or the file named by `LLM_KEY_FILE`).
-Never commit a key. From the repository root (on Windows; elsewhere the
-Pythons are in `.venv/bin/`):
+Needs Docker, `uv`, the `gh` CLI (for `stats.py` and `workflow_data.py`) and,
+for the real AI, the key in `LLM_API_KEY` or in a file named by
+`LLM_KEY_FILE`. Never commit a key. From the repository root (on Windows;
+elsewhere the Pythons are in `.venv/bin/`):
 
 ```
 python -m uv sync --project backend --no-dev
@@ -56,7 +71,8 @@ python -m uv venv media/.venv --python 3.12
 python -m uv pip install --python media/.venv/Scripts/python.exe playwright pillow imageio-ffmpeg httpx
 media/.venv/Scripts/python.exe -m playwright install chromium
 
-python media/stats.py                                   # the closing part's numbers
+python media/stats.py                                   # the numbers at the end
+python media/workflow_data.py                           # the artefacts of "How we built it"
 media/.venv/Scripts/python.exe media/record.py          # about 5 minutes; --fake-llm without a key
 media/.venv/Scripts/python.exe media/assemble.py        # writes media/promo.mp4
 media/.venv/Scripts/python.exe media/stack.py remove-db # when done
@@ -79,7 +95,9 @@ subtitle, move the camera in that scene (`rec.centre`, `rec.zoom`).
 
 | To change | Edit |
 |---|---|
-| The order and length of the parts, the title card, the closing part, the look of subtitles and overlay | `assemble.py` (no new recording needed) |
+| The order and length of the site's parts, the title card, the look of subtitles and overlay | `assemble.py` and `style.py` (no new recording needed) |
+| "How we built it": the beats, their texts, lengths and subtitles | `BEATS` and the functions above it in `workflow.py` |
+| The feature it follows | the numbers at the top of `workflow_data.py`, then run it |
 | What happens on screen, the subtitle texts, where the camera zooms | the scene functions in `record.py` |
 | The people, Projects, deadlines | `seed.py` |
 | The photos | put JPGs with the same names in `photos/` (short side at least 1080 pixels) |
@@ -92,6 +110,9 @@ subtitle, move the camera in that scene (`rec.centre`, `rec.zoom`).
 | `fetch_photos.py` | downloaded the CC0 photos (already in `photos/`) |
 | `quality.py` | makes the two failing photos and measures all five with the backend's code |
 | `recorder.py` | saves the browser's frames and a log of mouse, clicks, subtitles and zooms |
-| `record.py` | the storyboard |
+| `record.py` | the storyboard of the site's part |
+| `style.py` | house style, fonts, subtitles: shared by what is drawn |
 | `assemble.py` | draws every frame and encodes the mp4 |
+| `workflow_data.py` | collects one feature's artefacts from GitHub and this repository |
+| `workflow.py` | draws "How we built it" from them |
 | `stats.py` | counts specs, tickets, pull requests and tests |

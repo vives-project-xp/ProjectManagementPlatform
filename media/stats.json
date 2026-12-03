@@ -2,11 +2,11 @@
   "counted_on": "2026-12-03",
   "specs": 11,
   "tickets": 70,
-  "tickets_closed": 66,
-  "merged_pull_requests": 90,
-  "backend_tests": 500,
-  "frontend_tests": 182,
+  "tickets_closed": 67,
+  "merged_pull_requests": 92,
+  "backend_tests": 511,
+  "frontend_tests": 183,
   "adrs": 11,
-  "migrations": 36,
-  "tests": 682
+  "migrations": 37,
+  "tests": 694
 }

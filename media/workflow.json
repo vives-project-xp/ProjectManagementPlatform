@@ -1,0 +1,199 @@
+{
+  "collected_on": "2026-12-03",
+  "spec": {
+    "number": 110,
+    "title": "Spec: Social media posts — Weekly updates, AI Post suggestions, Review and Instagram planning",
+    "sections": [
+      "Problem Statement",
+      "Solution",
+      "User Stories",
+      "Implementation Decisions",
+      "Testing Decisions",
+      "Out of Scope",
+      "Further Notes"
+    ],
+    "user_stories": 56,
+    "story": "As a Member, I want a blurry, too dark, overexposed or too small photo refused at once with a reason I can act on (\"This photo is blurry: hold the camera still and try again.\"), so that I can take a better one straight away.",
+    "questions": 26,
+    "sessions": 2,
+    "decisions": [
+      "A Quality check refuses blurry, dark, overexposed or too small photos at upload",
+      "nothing uploads without the Consent tick",
+      "The AI only gets the Project's title, the update text and the media"
+    ]
+  },
+  "tickets": [
+    {
+      "number": 111,
+      "title": "Upload deadline, settings screen and Weekly update text",
+      "blocked_by": [],
+      "closed": true
+    },
+    {
+      "number": 112,
+      "title": "photos with the Quality check and Consent tick",
+      "blocked_by": [
+        111
+      ],
+      "closed": true
+    },
+    {
+      "number": 113,
+      "title": "video upload and processing, weekly backup, disk warning",
+      "blocked_by": [
+        112
+      ],
+      "closed": true
+    },
+    {
+      "number": 114,
+      "title": "AI Post suggestions from the school LLM",
+      "blocked_by": [
+        113
+      ],
+      "closed": true
+    },
+    {
+      "number": 115,
+      "title": "Review of Post suggestions",
+      "blocked_by": [
+        114
+      ],
+      "closed": true
+    },
+    {
+      "number": 116,
+      "title": "Post, Scheduled posts and To post today",
+      "blocked_by": [
+        115
+      ],
+      "closed": true
+    },
+    {
+      "number": 117,
+      "title": "automatic publishing on Instagram",
+      "blocked_by": [
+        116
+      ],
+      "closed": false
+    },
+    {
+      "number": 118,
+      "title": "4-month clean-up and outcomes for the team",
+      "blocked_by": [
+        116
+      ],
+      "closed": true
+    }
+  ],
+  "ticket": {
+    "number": 112,
+    "title": "photos with the Quality check and Consent tick",
+    "criteria": [
+      "JPG, PNG and HEIC accepted, at most 15 MB and short side at least 1080 px; anything else refused with a clear message.",
+      "Upload is refused without the Consent tick.",
+      "Blurry, too dark, overexposed and too small photos are refused with an actionable reason; there is no override; refused photos don't count towards the 5.",
+      "A 6th photo in the same Upload week is refused.",
+      "Stored photos are JPEG, at most 2160 px on the long side, turned the right way up (EXIF orientation), with all metadata including GPS stripped; each keeps a quality score.",
+      "Members can remove photos until the Upload deadline; afterwards media are locked.",
+      "Only Members of the Project, Teachers and the Superuser can get the photos; the uploader shows, or \"Deleted user\" after their account is deleted.",
+      "Media live in a new named volume; deleting a Project deletes its Weekly updates and media.",
+      "Tests use generated sharp, blurred, dark, small, HEIC and GPS-tagged photos; Deploy green."
+    ]
+  },
+  "code": {
+    "file": "backend/src/pmp_backend/services/media.py",
+    "lines": [
+      "MIN_SHORT_SIDE = 1080",
+      "MIN_SHARPNESS = 20.0",
+      "MIN_BRIGHTNESS = 35.0",
+      "MAX_BRIGHTNESS = 225.0",
+      "MAX_WHITE_SHARE = 0.35"
+    ]
+  },
+  "tests": {
+    "file": "backend/tests/test_weekly_photos.py",
+    "count": 12,
+    "names": [
+      "test_a_member_uploads_a_photo_the_team_sees",
+      "test_nothing_uploads_without_the_consent_tick",
+      "test_the_quality_check_refuses_with_a_reason",
+      "test_at_most_five_photos_and_refused_ones_dont_count",
+      "test_photos_are_stored_small_upright_and_without_location",
+      "test_heic_photos_are_accepted",
+      "test_a_too_large_file_is_refused",
+      "test_members_remove_photos_until_the_deadline",
+      "test_only_the_team_and_staff_see_the_photos",
+      "test_staff_see_the_photos_on_the_project",
+      "test_a_deleted_uploader_shows_as_deleted_user",
+      "test_deleting_a_project_deletes_its_photos"
+    ]
+  },
+  "pull_request": {
+    "number": 120,
+    "title": "Social media: photos with the Quality check and Consent tick",
+    "additions": 1035,
+    "deletions": 12,
+    "files": 18,
+    "commits": 1,
+    "opened": "2026-11-12 10:37",
+    "merged": "2026-11-12 10:47",
+    "blurry": "the Laplacian variance of the 3 sharpest of 4×4 tiles is below 20, so a sharp subject in front of a blurred background passes",
+    "passed": {
+      "backend": 397,
+      "frontend": 128
+    }
+  },
+  "ci": [
+    {
+      "name": "Lint",
+      "seconds": 0
+    },
+    {
+      "name": "Check formatting",
+      "seconds": 0
+    },
+    {
+      "name": "Backend tests",
+      "seconds": 301
+    },
+    {
+      "name": "Frontend tests",
+      "seconds": 242
+    }
+  ],
+  "deploy": {
+    "steps": [
+      {
+        "name": "Build images",
+        "seconds": 77
+      },
+      {
+        "name": "Run migrations",
+        "seconds": 6
+      },
+      {
+        "name": "Start services",
+        "seconds": 7
+      },
+      {
+        "name": "Health check",
+        "seconds": 2
+      },
+      {
+        "name": "Backup and restore test",
+        "seconds": 5
+      }
+    ],
+    "seconds": 117,
+    "finished": "2026-11-12 10:58"
+  },
+  "records": {
+    "term": "Quality check",
+    "definition": "The check, without AI, that refuses a photo at upload when it is blurry, too dark, overexposed or too small, with a reason the Student can act on; there is no override, and refused photos don't count towards the 5. A video is only checked on its length and size.",
+    "adr": "Post suggestions from the school LLM with fixed inputs",
+    "adr_number": 9,
+    "adrs": 11,
+    "changelog": "Photos with the Quality check and Consent tick"
+  }
+}
