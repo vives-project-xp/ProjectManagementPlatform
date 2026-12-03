@@ -63,6 +63,24 @@ Students need their Programme and Year on the platform: the Top 3, the Members o
 
 The attribute names can be changed on the platform's VIVES login screen if VIVES already uses others.
 
+### Verified email (optional)
+
+Since authentik 2025.10 the default `email` mapping sends `email_verified: false` for everyone ([authentik docs](https://docs.goauthentik.io/add-secure-apps/providers/oauth2/verify-email-address/)). The platform accepts that for new accounts and for people who logged in before. It only refuses one case: an unverified email that matches an existing platform account not yet linked to that person ("... doesn't mark your email as verified"). This stops someone from typing another person's address in their Authentik profile and taking over that person's account.
+
+If that case comes up (e.g. accounts made on the platform before VIVES login), there are two ways:
+
+- **Mark VIVES addresses as verified.** Under **System → Settings**, switch off **Allow users to change email**. Then go to **Customization → Property Mappings → Create → Scope Mapping**: Name `PMP: email (verified)`, Scope name `email`, Expression:
+
+  ```python
+  return {
+      "email": request.user.email,
+      "email_verified": True,
+  }
+  ```
+
+  In the provider's **Advanced → Scopes**, use it **instead of** the default `email` mapping. Never select both.
+- **Or** delete or deactivate the old platform account, so the person gets a new one.
+
 ## 3. Application and groups
 
 1. **Applications → Applications → Create**:

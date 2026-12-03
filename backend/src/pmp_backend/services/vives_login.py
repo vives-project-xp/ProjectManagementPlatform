@@ -299,6 +299,9 @@ class Identity:
     groups: list[str]
     programme: str | None
     year: str | None
+    # Authentik says the address was checked (authentik >= 2025.10 says
+    # false by default). Only a checked address may link an existing account.
+    email_verified: bool = True
 
 
 def _names(claims: dict) -> tuple[str, str]:
@@ -314,8 +317,8 @@ def _names(claims: dict) -> tuple[str, str]:
 def identity(config: Config, claims: dict) -> Identity:
     """The claims as an Identity, or VivesLoginError saying what is missing."""
     email = str(claims.get("email") or "").strip().lower()
-    if not email or claims.get("email_verified") is False:
-        raise VivesLoginError(f"Your VIVES login has no verified email. {ASK}")
+    if not email:
+        raise VivesLoginError(f"Your VIVES login has no email. {ASK}")
     raw_groups = claims.get("groups") or []
     groups = (
         [str(group) for group in raw_groups] if isinstance(raw_groups, list) else []
@@ -352,6 +355,7 @@ def identity(config: Config, claims: dict) -> Identity:
         groups=groups,
         programme=programme[:100] if programme else None,
         year=year,
+        email_verified=claims.get("email_verified") is not False,
     )
 
 
@@ -369,11 +373,24 @@ def _programme(session: Session, name: str) -> str:
 
 def user_for(session: Session, found: Identity) -> User:
     """The platform's User for this Identity: by `sub`, else by email, else
-    new; brought in line with Authentik. Refused for a deactivated User and
-    for a Role change while the old Role still has links."""
+    new; brought in line with Authentik. Refused for a deactivated User, for
+    a Role change while the old Role still has links, and for an unverified
+    email that matches an account not yet linked to this person."""
     user = session.scalar(
         select(User).where(User.authentik_sub == found.sub).with_for_update()
-    ) or session.scalar(select(User).where(User.email == found.email).with_for_update())
+    )
+    if user is None:
+        user = session.scalar(
+            select(User).where(User.email == found.email).with_for_update()
+        )
+        if user is not None and not found.email_verified:
+            # Users may be able to type any address in their Authentik
+            # profile: an unchecked one must not take over someone's account.
+            session.rollback()
+            raise VivesLoginError(
+                "The platform already has an account with your email, but "
+                f"VIVES login doesn't mark your email as verified. {ASK}"
+            )
     if user is None:
         user = User(
             first_name=found.first_name,
@@ -438,7 +455,12 @@ def log_in(
     claims = claims_of(
         oidc, config, settings, code=code, code_verifier=code_verifier, nonce=nonce
     )
-    return user_for(session, identity(config, claims))
+    try:
+        return user_for(session, identity(config, claims))
+    except VivesLoginError as error:
+        # Only the person sees the message; keep it for the team as well.
+        log.warning("A VIVES login was refused: %s", error)
+        raise
 
 
 # The VIVES login screen (#162)

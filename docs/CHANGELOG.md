@@ -299,6 +299,12 @@ After the MVP went live, the team tried it and listed what bothered them. The li
 
 Newest first. "Live" means deployed to the VIVES VM by the Deploy workflow. "Migration" is the Alembic database version after that change.
 
+### 2026-12-03
+
+| | What | Issue | PR |
+|---|---|---|---|
+| Fix | **VIVES login gave a 500:** Authentik takes about 2 seconds per answer, and `/auth/callback` waited for the backend before sending the page, past NiceGUI's 3-second limit. The page now shows a spinner and finishes the login after it is sent. The backend logs why a VIVES login was refused. Since authentik 2025.10 the default `email` mapping marks every address as unverified, which the platform refused. Now an unverified email is accepted for a new account and for someone who logged in before (by Authentik's id). It never links an existing account found by email: that is refused. `docs/authentik.md` explains the optional verified `email` mapping | #164 | #167 |
+
 ### 2026-11-26
 
 | | What | Issue | PR |

@@ -74,6 +74,32 @@ def login_card(start: dict[str, Any] | None) -> None:
         ).classes("w-full").mark("vives-log-in")
 
 
+async def _finish(code: str, pending: dict, problem: ErrorMessage) -> None:
+    """Exchange the code through the backend: log in (or report the Setup
+    test), or show why not."""
+    if pending.get("purpose") == "test":
+        try:
+            report = await api.vives_login_setup_test(
+                app.storage.user.get(TOKEN_KEY, ""),
+                code,
+                pending["verifier"],
+                pending["nonce"],
+            )
+        except api.ApiError as failure:
+            problem.show(failure.message)
+            return
+        app.storage.user[TEST_REPORT_KEY] = report
+        ui.navigate.to("/vives-login")
+        return
+    try:
+        token, user = await api.vives_login(code, pending["verifier"], pending["nonce"])
+    except api.ApiError as failure:
+        problem.show(failure.message)
+        return
+    app.storage.user[TOKEN_KEY] = token
+    ui.navigate.to(home(user))
+
+
 def register() -> None:
     @ui.page("/auth/break-glass")
     async def break_glass(code: str | None = None) -> None:
@@ -109,26 +135,11 @@ def register() -> None:
             if not pending or not code or state != pending["state"]:
                 problem.show(OLD_LINK)
                 return
-            if pending.get("purpose") == "test":
-                try:
-                    report = await api.vives_login_setup_test(
-                        app.storage.user.get(TOKEN_KEY, ""),
-                        code,
-                        pending["verifier"],
-                        pending["nonce"],
-                    )
-                except api.ApiError as failure:
-                    problem.show(failure.message)
-                    return
-                app.storage.user[TEST_REPORT_KEY] = report
-                ui.navigate.to("/vives-login")
-                return
+            # The backend asks Authentik, which can take seconds: send the
+            # page first, or NiceGUI's 3 s response timeout makes it a 500.
+            busy = ui.spinner(color="dark").mark("vives-busy")
+            await ui.context.client.connected()
             try:
-                token, user = await api.vives_login(
-                    code, pending["verifier"], pending["nonce"]
-                )
-            except api.ApiError as failure:
-                problem.show(failure.message)
-                return
-            app.storage.user[TOKEN_KEY] = token
-            ui.navigate.to(home(user))
+                await _finish(code, pending, problem)
+            finally:
+                busy.delete()
