@@ -94,7 +94,6 @@ async def backend_in_process(
             authentik_issuer_url=testing.FakeAuthentik.ISSUER,
             authentik_client_id=testing.FakeAuthentik.CLIENT_ID,
             authentik_client_secret=testing.FakeAuthentik.CLIENT_SECRET,
-            dev_login=request.node.get_closest_marker("dev_login") is not None,
         )
     )
     backend.state.github = github

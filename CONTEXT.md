@@ -28,7 +28,7 @@ _Avoid_: Authentik role, permission group
 
 **Setup test**:
 The Superuser's trial login on the VIVES login screen before switching it on: it shows what Authentik sent (email, name, groups, Programme, Year) and the Role it gives; switching on needs one that gave the Superuser Role, so nobody locks themselves out.
-_Avoid_: Test login (that is the password-less login for testing, DEV_LOGIN)
+_Avoid_: Test login (the password-less login for testing, DEV_LOGIN; removed on 2026-12-03)
 
 **Break-glass link**:
 A one-time login link for a Superuser, printed by a command on the VM, valid 15 minutes and usable once, for when Authentik fails; every use is logged. The only way in without VIVES login once it is on.

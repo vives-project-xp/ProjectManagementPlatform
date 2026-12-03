@@ -25,9 +25,6 @@ class Settings(DatabaseSettings):
     chat_files_dir: Path = Path("/data/chat-files")
     # Photos and videos of Weekly updates (spec #110), one folder per Project.
     social_media_dir: Path = Path("/data/social-media")
-    # Test login: log in as any active User without a password. For the team's
-    # testing only; off unless DEV_LOGIN=true.
-    dev_login: bool = False
     # The GitHub organisation that gets the Project repositories, and a
     # fine-grained token for it (spec #49). Only in /opt/pmp/.env.
     github_org: str | None = None

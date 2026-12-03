@@ -1,3 +1,5 @@
+from contextlib import suppress
+
 from fastapi.responses import RedirectResponse
 from nicegui import app, ui
 from starlette.responses import Response
@@ -45,6 +47,19 @@ def _notifications_card(user: api.CurrentUser) -> None:
         )
         state.text = PERMISSION.get(answer, PERMISSION["default"])
 
+    async def test() -> None:
+        """Shows one notification now, so a blocked browser or Windows/Mac
+        setting is easy to tell apart from the platform."""
+        answer = await ui.run_javascript(TEST_NOTIFICATION, timeout=10)
+        if answer == "shown":
+            state.text = (
+                "Sent. Nothing appeared? Allow notifications for this browser in "
+                "Windows (Settings → System → Notifications) or macOS, and switch "
+                "off Do not disturb."
+            )
+        else:
+            state.text = PERMISSION.get(answer, PERMISSION["default"])
+
     async def change(event) -> None:
         try:
             await api.set_notifications(token(), chat_notifications=event.value)
@@ -78,6 +93,9 @@ def _notifications_card(user: api.CurrentUser) -> None:
         ui.button(
             "Allow notifications in this browser", icon="notifications", on_click=allow
         ).props("outline color=dark").mark("allow-notifications")
+        ui.button(
+            "Send a test notification", icon="notifications_active", on_click=test
+        ).props("flat color=dark").mark("test-notification")
         state = ui.label().classes("text-caption").mark("notification-permission")
         ui.switch(
             "Chat notifications", value=user.chat_notifications, on_change=change
@@ -92,6 +110,15 @@ def _notifications_card(user: api.CurrentUser) -> None:
                 "TikTok alerts", value=user.tiktok_alerts, on_change=change_alerts
             ).mark("tiktok-alerts")
 
+
+TEST_NOTIFICATION = """
+if (!("Notification" in window)) return "unsupported";
+if (Notification.permission !== "granted") return Notification.permission;
+new Notification("Project Management Platform", {
+  body: "Test notification: this browser shows the platform's notifications.",
+});
+return "shown";
+"""
 
 PERMISSION = {
     "granted": "This browser shows notifications.",
@@ -124,6 +151,40 @@ def _daily_email_card(on: bool) -> None:
         ).mark("daily-email")
 
 
+# How often the login page looks whether the platform is back (a Deploy takes
+# a minute or two).
+WAIT_SECONDS = 3.0
+
+
+def _back_to(to: str | None) -> str | None:
+    """Only a page of this site (no other host)."""
+    return to if to and to.startswith("/") and not to.startswith("//") else None
+
+
+def _waiting_card(to: str | None) -> None:
+    """While the backend can't be reached: say so and try again; then back to
+    the page you were on (still logged in), or the normal login page."""
+    with ui.card().classes("w-full max-w-md items-center").mark("site-unavailable"):
+        ui.spinner(color="dark", size="lg")
+        ui.label("The platform is being updated, one moment.").classes("text-h6")
+        ui.label("This page tries again by itself.").classes("text-caption")
+
+    async def again() -> None:
+        if await api.vives_start() is None:
+            return
+        timer.deactivate()
+        user = None
+        if token():
+            with suppress(api.ApiError):
+                user = await api.me(token())
+        if user is not None:
+            ui.navigate.to(_back_to(to) or home(user))
+        else:
+            ui.navigate.to("/login")
+
+    timer = ui.timer(WAIT_SECONDS, again)
+
+
 def register_pages() -> None:
     @ui.page("/")
     async def start_page() -> Response:
@@ -133,7 +194,7 @@ def register_pages() -> None:
         return RedirectResponse(home(user))
 
     @ui.page("/login")
-    async def login_page(expired: bool = False) -> None:
+    async def login_page(expired: bool = False, to: str | None = None) -> None:
         def enter(new_token: str, user: api.CurrentUser) -> None:
             app.storage.user[TOKEN_KEY] = new_token
             ui.navigate.to("/account" if user.must_change_password else home(user))
@@ -146,27 +207,20 @@ def register_pages() -> None:
                 return
             enter(new_token, user)
 
-        async def submit_dev_login() -> None:
-            if dev_user.value is None:
-                dev_error.show("Choose a User.")
-                return
-            try:
-                new_token, user = await api.dev_login(dev_user.value)
-            except api.ApiError as error:
-                dev_error.show(error.message)
-                return
-            enter(new_token, user)
-
         vives = await api.vives_start()
         # VIVES login on (#163): nothing else to log in with on the site.
         vives_on = bool(vives and vives.get("configured"))
-        dev_users = None if vives_on else await api.dev_login_users()
 
         # Everything centered on the page (#108).
         with frame("Log in"), ui.column().classes("w-full items-center gap-6 pt-8"):
             with ui.column().classes("items-center gap-1 text-center"):
                 ui.label("Project Management Platform").classes("text-h4")
                 ui.label("VIVES Project Experience").classes("text-subtitle1")
+            if vives is None:
+                # The backend restarts (a Deploy) or can't be reached: never fall
+                # back to the password form; wait and come back.
+                _waiting_card(to)
+                return
             if expired:
                 ui.label("Your session has expired. Please log in again.")
             vives_login.login_card(vives)
@@ -188,29 +242,6 @@ def register_pages() -> None:
                 )
                 error_message = ErrorMessage()
                 ui.button("Log in", on_click=submit).classes("w-full").mark("log-in")
-            if dev_users:
-                with ui.card().classes("w-full max-w-md"):
-                    ui.label("Test login").classes("text-h6")
-                    ui.label(
-                        "Turned on for testing: anyone can log in as any User "
-                        "without a password. Turn it off before real use."
-                    ).classes("text-negative")
-                    dev_user = (
-                        ui.select(
-                            {
-                                person["id"]: f"{person['name']} "
-                                f"({person['role'].capitalize()})"
-                                for person in dev_users
-                            },
-                            label="User",
-                        )
-                        .classes("w-full")
-                        .mark("dev-login-user")
-                    )
-                    dev_error = ErrorMessage()
-                    ui.button("Log in as this User", on_click=submit_dev_login).mark(
-                        "dev-log-in"
-                    )
 
     @ui.page("/change-password")
     def old_change_password_page() -> Response:

@@ -4,6 +4,7 @@ import json
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
 from typing import Any
+from urllib.parse import quote
 
 from fastapi.responses import RedirectResponse
 from nicegui import app, ui
@@ -82,8 +83,9 @@ async def guard(
         if error.is_unauthorized:
             app.storage.user.pop(TOKEN_KEY, None)
             return RedirectResponse("/login?expired=true")
-        # Backend unreachable: the login page shows the system status.
-        return RedirectResponse("/login")
+        # Backend unreachable (e.g. a Deploy): the login page waits and brings
+        # you back here, still logged in.
+        return RedirectResponse(f"/login?to={quote(_current_path() or '/')}")
     if user.must_change_password and not allow_temporary_password:
         return RedirectResponse("/account")
     return user
@@ -303,6 +305,28 @@ def _unread_badge(link: ui.link, *, hide_without_chat: bool) -> None:
 
     ui.timer(0.1, refresh, once=True)
     ui.timer(BADGE_SECONDS, refresh)
+
+
+async def chat_icon(project_id: int) -> None:
+    """R19: a Project's Chat as a round icon next to its title, with a red count
+    of its Unread messages; nothing when the User can't open that Chat."""
+    try:
+        found = await api.chats(token())
+    except api.ApiError:
+        return
+    chat = next((item for item in found if item["project_id"] == project_id), None)
+    if chat is None:
+        return
+    with (
+        ui.button(icon="forum", on_click=lambda: ui.navigate.to(f"/chats/{project_id}"))
+        .props("round flat color=dark")
+        .tooltip("Chat")
+        .mark("open-chat")
+    ):
+        if chat["unread"]:
+            ui.badge(str(chat["unread"]), color="primary").props("floating").mark(
+                "open-chat-unread"
+            )
 
 
 def page_frame(title: str, user: api.CurrentUser):

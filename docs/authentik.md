@@ -158,7 +158,7 @@ docker exec pmp-backend-1 pmp-vives-login-off
 
 ## 7. Clean up the test accounts
 
-The student team's test Users (`…@pmp.local`, the dummy `vivesbruggepx6+…` addresses) aren't in Authentik, so they can't log in any more. Remove them and their test data with the steps in [`handover.md`](handover.md) section 10. Also remove `DEV_LOGIN` from `/opt/pmp/.env`; it's already ignored while VIVES login is on.
+The student team's test Users (`…@pmp.local`, the dummy `vivesbruggepx6+…` addresses) aren't in Authentik, so they can't log in any more. Remove them and their test data with the steps in [`handover.md`](handover.md) section 10. The Test login (`DEV_LOGIN`) no longer exists (removed 2026-12-03).
 
 ## If the address changes
 

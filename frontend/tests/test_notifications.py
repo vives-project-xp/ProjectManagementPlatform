@@ -41,3 +41,10 @@ async def test_a_new_message_becomes_a_notification_that_opens_the_chat(user: Us
     assert item["body"] == "@ @Student Account the motors?"
     assert item["url"] == f"/chats/{project}"
     assert item["project"] == project
+
+
+async def test_my_account_can_send_a_test_notification(user: User):
+    await ready_to_work(user, "teacher")
+    await user.open("/account")
+
+    await user.should_see(marker="test-notification", retries=30)

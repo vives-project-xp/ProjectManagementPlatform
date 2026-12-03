@@ -145,7 +145,7 @@ Built (spec #145): Also on TikTok videos, the Weekly slideshow through the TikTo
 
 - **Way in when Authentik fails:** `docker exec pmp-backend-1 pmp-break-glass` on the VM prints a one-time Superuser login link; `docker exec pmp-backend-1 pmp-vives-login-off` switches VIVES login off.
 - **Swapping the Authentik connection** (new client secret, other provider): the **VIVES login** screen can't change it while VIVES login is on. Use `AUTHENTIK_ISSUER_URL`, `AUTHENTIK_CLIENT_ID` and `AUTHENTIK_CLIENT_SECRET` in `.env` (they win over the screen), then recreate the backend and log in once to check.
-- `/opt/pmp/logins.txt` and `DEV_LOGIN` only matter for an empty database with VIVES login off. `DEV_LOGIN=false` is set.
+- `/opt/pmp/logins.txt` only matters for an empty database with VIVES login off. The Test login (`DEV_LOGIN`) was removed from the code on 2026-12-03; a leftover `DEV_LOGIN` line in `.env` does nothing.
 
 ## 11. `/opt/pmp/.env`: every setting
 
@@ -160,7 +160,6 @@ Empty or missing optional settings switch that feature off (the platform keeps w
 | `JWT_SECRET` | yes | Signs login tokens: `openssl rand -hex 32`. Changing it logs everyone out |
 | `STORAGE_SECRET` | yes | Signs the browser session: `openssl rand -hex 32` |
 | `LOGINS_PATH` | yes | `/opt/pmp/logins.txt` |
-| `DEV_LOGIN` | | `false`; ignored while VIVES login is on |
 | `GITHUB_ORG`, `GITHUB_TOKEN` | | Section 4 |
 | `TRELLO_API_KEY`, `TRELLO_TOKEN` | | Section 5 |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | | Section 6 |
@@ -199,5 +198,5 @@ COMPOSE_PROJECT_NAME=pmp docker compose --env-file /opt/pmp/.env up -d --no-buil
 - [ ] LLM: VIVES key; the personal key deleted
 - [ ] Instagram: VIVES Business account, VIVES Meta app + App Review; the team's app handed over or removed; test Reel deleted
 - [ ] TikTok: VIVES developer organisation + app + audit, Connect again; the team's app handed over or removed; test video deleted
-- [x] VIVES login on, `DEV_LOGIN` off, test Users and test data removed
+- [x] VIVES login on, Test login removed, test Users and test data removed
 - [ ] VM root password changed; backups copied off the VM

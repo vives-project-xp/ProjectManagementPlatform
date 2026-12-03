@@ -26,9 +26,6 @@ services:
       PHOTOS_DIR: /data/photos
       CHAT_FILES_DIR: /data/chat-files
       SOCIAL_MEDIA_DIR: /data/social-media
-      # Test login without a password (api/dev_login.py); set DEV_LOGIN=true in
-      # .env only while the team is testing.
-      DEV_LOGIN: ${DEV_LOGIN:-false}
       # Project repositories (spec #49): the organisation and a fine-grained
       # token for it. Without a token, the GitHub actions are off.
       GITHUB_ORG: ${GITHUB_ORG:-}
