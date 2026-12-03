@@ -13,6 +13,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from pmp_backend.services import break_glass as service
+from pmp_backend.services import push as push_service
 from pmp_backend.settings import Settings
 
 log = logging.getLogger("pmp_backend.commands")
@@ -38,6 +39,14 @@ def break_glass() -> None:
     print(f"One-time login link for {user.full_name} ({user.email}),")
     print(f"valid for {service.LIFETIME_MINUTES} minutes and usable once:")
     print(f"{settings.site_url.rstrip('/')}/auth/break-glass?code={code}")
+
+
+def vapid_keys() -> None:
+    """Print a new Web Push key pair to put in /opt/pmp/.env (#171)."""
+    public, private = push_service.new_keys()
+    print("Put these two lines in /opt/pmp/.env, then recreate the backend:")
+    print(f"VAPID_PUBLIC_KEY={public}")
+    print(f"VAPID_PRIVATE_KEY={private}")
 
 
 def vives_login_off() -> None:

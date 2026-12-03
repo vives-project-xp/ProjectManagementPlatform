@@ -20,10 +20,18 @@ from pmp_backend.api import (
     trello,
     users,
 )
+from pmp_backend.api import push as push_api
 from pmp_backend.api import vives_login as vives_login_api
 from pmp_backend.database import is_reachable, make_engine
 from pmp_backend.errors import Conflict, Forbidden, NotFound, Refused, Unavailable
-from pmp_backend.services import daily_email, mail, posting, slideshows, suggestions
+from pmp_backend.services import (
+    daily_email,
+    mail,
+    posting,
+    push,
+    slideshows,
+    suggestions,
+)
 from pmp_backend.services.auth import LoginGuard
 from pmp_backend.services.chat import TypingBoard, clean_up_forever
 from pmp_backend.services.github import HttpGitHub
@@ -89,6 +97,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 settings,
             )
         )
+        # New TikTok alert states as Web Push (#171).
+        alert_pusher = asyncio.create_task(
+            push.run_forever(make_session, lambda: app.state.pusher)
+        )
         # Never-posted Media go 4 months after their Upload week (#118).
         media_cleaner = asyncio.create_task(
             clean_up_media_forever(make_session, settings.social_media_dir)
@@ -102,6 +114,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             poster,
             media_cleaner,
             slideshow_writer,
+            alert_pusher,
         ):
             if task is not None:
                 task.cancel()
@@ -129,6 +142,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.tiktok = HttpTikTok(settings)
     # VIVES login's Authentik (ADR 0011); tests use testing.FakeAuthentik.
     app.state.oidc = HttpOidc()
+    # Web Push (#171); tests replace it with testing.FakePusher.
+    app.state.pusher = push.HttpPusher(settings)
     app.include_router(auth.router)
     app.include_router(vives_login_api.router)
     app.include_router(users.router)
@@ -140,6 +155,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(trello.router)
     app.include_router(planning.router)
     app.include_router(chat.router)
+    app.include_router(push_api.router)
     app.include_router(social.router)
     # Publish links only once the VM is reachable from the internet (ADR 0010).
     if settings.public_media_url:

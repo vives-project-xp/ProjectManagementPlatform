@@ -96,6 +96,11 @@ def authentik() -> testing.FakeAuthentik:
 
 
 @pytest.fixture
+def pusher() -> testing.FakePusher:
+    return testing.FakePusher()
+
+
+@pytest.fixture
 def client(
     settings: Settings,
     github: testing.FakeGitHub,
@@ -105,6 +110,7 @@ def client(
     instagram: testing.FakeInstagram,
     tiktok: testing.FakeTikTok,
     authentik: testing.FakeAuthentik,
+    pusher: testing.FakePusher,
 ) -> Iterator[TestClient]:
     app = create_app(settings)
     app.state.github = github
@@ -114,6 +120,7 @@ def client(
     app.state.instagram = instagram
     app.state.tiktok = tiktok
     app.state.oidc = authentik
+    app.state.pusher = pusher
     # Entering the client runs the app's startup, which creates the starting accounts.
     with TestClient(app) as client:
         yield client

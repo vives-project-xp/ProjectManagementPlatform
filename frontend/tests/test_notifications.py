@@ -48,3 +48,11 @@ async def test_my_account_can_send_a_test_notification(user: User):
     await user.open("/account")
 
     await user.should_see(marker="test-notification", retries=30)
+
+
+async def test_the_service_worker_is_never_cached(user: User):
+    response = await user.http_client.get("/sw.js")
+
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == "no-store"
+    assert "showNotification" in response.text

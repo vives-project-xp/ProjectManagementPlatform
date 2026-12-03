@@ -652,3 +652,20 @@ class FakeAuthentik:
             headers={"kid": "test-key"},
         )
         return {"access_token": "at", "token_type": "Bearer", "id_token": token}
+
+
+class FakePusher:
+    """Web Push in tests (#171): remembers what went to which endpoint; an
+    endpoint in `gone` answers like an unsubscribed browser."""
+
+    public_key = "test-vapid-public-key"
+
+    def __init__(self) -> None:
+        self.sent: list[tuple[str, dict]] = []
+        self.gone: set[str] = set()
+
+    def send(self, subscription, payload: dict) -> str:
+        if subscription.endpoint in self.gone:
+            return "gone"
+        self.sent.append((subscription.endpoint, payload))
+        return "sent"
