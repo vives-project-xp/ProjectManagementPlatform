@@ -2,13 +2,40 @@
 
 The platform runs today on **the student team's own test accounts**: a team Gmail, a GitHub test organisation, a team member's Trello account, a personal school LLM key, and test Instagram and TikTok accounts. This guide moves every one of them to accounts owned by VIVES. Follow it from top to bottom and nothing keeps depending on the team.
 
-Secret values never go in this repository, in chat, or in an issue. They live in **one file on the server**, `/opt/pmp/.env`, plus `/opt/pmp/logins.txt` for the starting accounts. Both are owned by the `github-runner` user, mode `600`.
+Secret values never go in this repository, in chat, or in an issue. They live in **one file on the server**, `/opt/pmp/.env` (owner `github-runner`, mode `600`). Only the TikTok account's tokens live in the database, set with **Connect TikTok** (section 9).
+
+**State on 2026-12-03:** the site runs at `https://projectmanagement.voltlab.net` behind VIVES' own nginx (section 2), everyone logs in with **VIVES login** (Authentik), and the team's test Users, test Projects, test repositories and test Trello boards are deleted. What still runs on the team's accounts: GitHub token + test organisation, Trello, Gmail, the LLM key, Instagram and TikTok.
+
+## Swapping a credential: the short version
+
+Every external account below is swapped the same way:
+
+1. **Get the new value** as described in its section (e.g. a new GitHub token).
+2. **Put it in `/opt/pmp/.env`** on the VM, as root:
+   ```bash
+   nano /opt/pmp/.env          # change the line KEY=value
+   chown github-runner:github-runner /opt/pmp/.env && chmod 600 /opt/pmp/.env
+   ```
+   One `KEY=value` per line, Unix line endings (section 11).
+3. **Recreate the backend** so it reads the file again (section 12, a few seconds of downtime).
+4. **Check that it works** (table below), then **delete or revoke the old value** at its provider.
+
+| What | Settings | Check after swapping |
+|---|---|---|
+| GitHub | `GITHUB_ORG`, `GITHUB_TOKEN` | **Projects → GitHub → Check all members** runs without an error |
+| Trello | `TRELLO_API_KEY`, `TRELLO_TOKEN` | **Projects → Trello → Check all Trello members** runs without an error |
+| Email | `SMTP_*`, `MAIL_FROM` | the next 08:30 Daily email arrives; failures are in `docker logs pmp-backend-1` |
+| AI | `LLM_API_KEY` | the next Post suggestion is written; failures are in `docker logs pmp-backend-1` |
+| Instagram | `INSTAGRAM_*` | the next Scheduled post is published; failures show on **Scheduled posts** |
+| TikTok app | `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`, `TIKTOK_REDIRECT_URI` | then **Social media → TikTok → Connect again** (the old tokens belong to the old app); the card says "Connected as …" |
+| TikTok account only | nothing in `.env` | **Social media → TikTok → Connect again**, logged in with the other TikTok account |
+| VIVES login | the **VIVES login** screen, or `AUTHENTIK_*` | a Setup test on the **VIVES login** screen ([`authentik.md`](authentik.md)) |
 
 ## 1. What is replaced
 
 | What | Today (student team test) | Replace with (VIVES) | Section |
 |---|---|---|---|
-| Server | VM `10.20.10.33`, internal network only, no hostname | Same VM (or a new one), with a **hostname** and **certificate**, and `/social/*` reachable from the internet for Instagram/TikTok photos | 2 |
+| Server | VM `10.20.10.33` with hostname `projectmanagement.voltlab.net` (done) behind VIVES' nginx; `PUBLIC_MEDIA_URL` not set yet | `PUBLIC_MEDIA_URL`, a VIVES-managed root password, backups off the VM | 2 |
 | Code and deploys | Repo `vives-project-xp/ProjectManagementPlatform`, self-hosted runner `px6-vm` | Same repo (or a fork owned by VIVES), runner registered by VIVES | 3 |
 | Project repositories | GitHub test organisation `ProjectManagementVives` | The VIVES organisation for student projects (e.g. `vives-project-xp`) and a token from its owner | 4 |
 | Trello boards | A team member's **personal** Trello account | A **dedicated** Trello account of VIVES | 5 |
@@ -16,16 +43,20 @@ Secret values never go in this repository, in chat, or in an issue. They live in
 | AI for Post suggestions | A personal key from the school's LiteLLM portal | A key for VIVES (a service key, not a person's) | 7 |
 | Instagram | Test account `@vivesbruggepx6` with the team's Meta app *VIVES PMP* | The real VIVES Instagram, with a Meta app owned by VIVES | 8 |
 | TikTok | Team developer app *VIVES PMP* (sandbox), team test account | The real VIVES TikTok, with a TikTok developer app owned by VIVES | 9 |
-| Logins | Starting accounts and test Users, **Test login** switched on | Real Superuser, Teachers and Students; Test login off | 10 |
+| Logins | **Done:** VIVES login (Authentik) is on, test Users and test data removed (2026-12-03) | Nothing; Users come from Authentik | 10 |
 
 ## 2. Server
 
 Requirements: Debian (or another Linux) with **Docker** and **Docker Compose v2**, 2 vCPU, 4 GB RAM, 40 GB disk (more if many videos are kept; staff see a warning above 80%).
 
-1. **Hostname and certificate.** Ask for a DNS name, e.g. `pmp.vives.be`. Then set `SITE_ADDRESS` (and `SITE_URL=https://pmp.vives.be`) in `/opt/pmp/.env`. With a public name, Caddy gets a real certificate by itself. Remove `tls internal` and `default_sni` from the `Caddyfile` in a small PR; they exist only because the site runs on a bare IP.
-2. **Open to the internet, at least `/social/*`.** Instagram and TikTok download photos from short-lived links (ADR 0010). Caddy already forwards only `/social/<code>` and the health check to the backend (ADR 0006); everything else stays the normal site. Set `PUBLIC_MEDIA_URL=https://pmp.vives.be`.
-3. **Ports:** 80 and 443 in, and 443 out (GitHub, Trello, Meta, TikTok, the LLM, Google Fonts) plus 587 out (SMTP).
+1. **Hostname, certificate and ingress (done by VIVES' Superuser, 2026-11-27).** The site is `https://projectmanagement.voltlab.net` (Cloudflare in front). `SITE_URL=https://projectmanagement.voltlab.net` is in `/opt/pmp/.env`. The repo's Caddy is switched off on this VM: `COMPOSE_FILE=compose.yml:/etc/pmpIngress/compose.yaml` in `.env` adds VIVES' own override. It scales `caddy` to 0, adds an nginx `ingress` (config `/etc/pmpIngress/nginx.conf`, certificate in `/etc/pmpIngress/tls`), and runs the backend and frontend read-only as uid 21001/21002. So:
+   - changes to the repo's `Caddyfile` **don't reach this VM**: change `/etc/pmpIngress/nginx.conf` instead (it already forwards only `/api/health` and `/social/<code>` to the backend, like ADR 0006);
+   - the Deploy works with it unchanged (`docker compose` reads `COMPOSE_FILE` from `.env`);
+   - `SITE_ADDRESS` stays `10.20.10.33`: the Deploy's health check uses it.
+2. **`/social/*` from the internet:** `https://projectmanagement.voltlab.net/social/<code>` already reaches the backend. Instagram and TikTok download photos from these short-lived links (ADR 0010). Set `PUBLIC_MEDIA_URL=https://projectmanagement.voltlab.net` to switch photo publishing on.
+3. **Ports:** 80 and 443 in, and 443 out (GitHub, Trello, Meta, TikTok, the LLM, Authentik, Google Fonts) plus 587 out (SMTP).
 4. **Backups:** the `backup` service writes nightly database dumps and weekly media archives to `/opt/pmp/backups` on the same VM, so they still need copying off the VM. See [`backups.md`](backups.md).
+5. **Root password:** it was shared with the student team and VIVES' Superuser. Change it once the team is done.
 
 ## 3. Code and deploys
 
@@ -45,8 +76,9 @@ The platform creates one public, empty repository per Project in an organisation
    - Permissions: Repository **Administration: Read and write** (creating repositories, inviting collaborators) and **Metadata: Read**; Organisation **Members: Read**.
    - The longest expiry the organisation allows, with a calendar reminder to renew it.
 2. In `/opt/pmp/.env`: `GITHUB_ORG=<organisation>` and `GITHUB_TOKEN=<token>`.
-3. **Clean up the test organisation:** the repositories already created in `ProjectManagementVives` stay there; move them with GitHub's **Transfer** if they should be kept, otherwise delete them. Then delete the team's old token (GitHub → Settings → Developer settings → Fine-grained tokens).
-4. Projects that already have a repository keep pointing at the old one. Re-linking isn't built in, so transfer those repositories first, or ask the team for a small script.
+3. Recreate the backend (section 12) and check it (top of this guide).
+4. **Clean up:** the test organisation `ProjectManagementVives` is empty since 2026-12-03 (test repositories deleted). Delete the team's old token (GitHub → Settings → Developer settings → Fine-grained tokens), then the organisation itself if nobody needs it.
+5. Projects that already have a repository keep pointing at their repository. Re-linking to another organisation isn't built in: transfer those repositories first (GitHub's **Transfer**), or ask the team for a small script.
 
 ## 5. Trello: Project boards
 
@@ -54,8 +86,8 @@ One free Workspace per Project with one private board (lists Backlog/To do/Doing
 
 1. Create a Trello account for VIVES, e.g. `pmp@vives.be` (not a person's own account).
 2. Logged in as that account, go to <https://trello.com/power-ups/admin> → **New** (a Power-Up / API key for "VIVES PMP") → **API key**. Next to the key, click **Token** and allow it. That gives the token.
-3. In `/opt/pmp/.env`: `TRELLO_API_KEY=<key>` and `TRELLO_TOKEN=<token>`.
-4. **Clean up:** the boards made so far belong to the team member's personal account. Either keep them and add the VIVES account as admin (Trello → board → Share), or let the platform make new ones. Then the team member **revokes** the old token: Trello → Account → Settings → Applications → Revoke.
+3. In `/opt/pmp/.env`: `TRELLO_API_KEY=<key>` and `TRELLO_TOKEN=<token>`. Recreate the backend (section 12) and check it (top of this guide).
+4. **Clean up:** the test boards were deleted on 2026-12-03. Boards the platform makes before the swap belong to the team member's personal account: add the VIVES account as admin (Trello → board → Share) before the swap. Then the team member **revokes** the old token: Trello → Account → Settings → Applications → Revoke.
 
 ## 6. Email: the 08:30 Daily email
 
@@ -84,14 +116,15 @@ Full details are in [`instagram.md`](instagram.md). In short:
    - `INSTAGRAM_REFRESH_URL=` (empty: this token never expires)
    - `PUBLIC_MEDIA_URL=https://<hostname>` (for photo posts; section 2)
 4. To post for real (not only for app roles), the app needs Meta's **App Review** for `instagram_business_basic` / `instagram_content_publish` and a **verified business portfolio**.
-5. **Clean up:**
-   - remove the test Reel on `@vivesbruggepx6`;
+5. **Note (2026-12-03):** Meta answers the team app's token with "API access blocked", so publishing on Instagram doesn't work right now. A VIVES-owned app replaces it anyway; check its App Dashboard for alerts.
+6. **Clean up:**
+   - remove the test Reel on `@vivesbruggepx6` (still there; the API can't delete it, do it in the Instagram app);
    - in the team's portfolio, remove the team's people, or **transfer the app**: add VIVES admins to the app (App roles) and the portfolio, then remove the students;
    - stop using the old token.
 
 ## 9. TikTok
 
-The TikTok part (Weekly slideshow, Project videos) is the next spec. What exists today: the team's developer app *VIVES PMP* (organisation "PX6 Project Management team", sandbox `test`) at <https://developers.tiktok.com>.
+Built (spec #145): Also on TikTok videos, the Weekly slideshow through the TikTok inbox, TikTok alerts. Today it runs on the team's developer app *VIVES PMP* (organisation "PX6 Project Management team", sandbox `test`) at <https://developers.tiktok.com> and a team test account.
 
 1. A TikTok developer **organisation** for VIVES, with an app (type **Other**): products **Login Kit** and **Content Posting API** (Direct Post), scopes `user.info.basic`, `video.upload`, `video.publish`.
 2. Terms of Service and Privacy Policy: [`legal/terms-of-service.md`](legal/terms-of-service.md) and [`legal/privacy-policy.md`](legal/privacy-policy.md) (adapt the contact to VIVES). TikTok wants **verified URLs** (URL properties) for production. Put them on the VIVES domain, or verify a GitHub Pages address.
@@ -103,16 +136,16 @@ The TikTok part (Weekly slideshow, Project videos) is the next spec. What exists
    - once the VM is public (`PUBLIC_MEDIA_URL`): in the developer portal, add the URL prefix `<PUBLIC_MEDIA_URL>/social/` for the Content Posting API; TikTok gives a file name and content to put at that prefix: set them as `TIKTOK_VERIFICATION_FILE` and `TIKTOK_VERIFICATION_CONTENT`, recreate the backend, then press Verify. Until then the Weekly slideshow is posted by hand from To post today.
 
    Recreate the backend, then the Superuser clicks **Connect TikTok** on the **Social media** screen, logs in with the VIVES TikTok account and pastes the address TikTok opens. The platform keeps the account's tokens in the database and refreshes them every day. The connection lasts a year without use; the screen says when to connect again.
-5. **Clean up:** invite VIVES into the team's TikTok organisation and hand over ownership, or delete the team's app once VIVES has its own.
+5. **Only another TikTok account** (same app): on **Social media → TikTok**, click **Connect again** and log in with that account. Nothing changes in `.env`.
+6. **Clean up:** delete the test video on the team's test account (in the TikTok app: TikTok's API can't delete videos), and invite VIVES into the team's TikTok organisation and hand over ownership, or delete the team's app once VIVES has its own.
 
 ## 10. Logins and test data
 
-**VIVES login (Authentik) replaces all of this.** Follow [`authentik.md`](authentik.md): connect the platform to VIVES' Authentik on the **VIVES login** screen, test it and switch it on. From then on people exist only in Authentik (Role from a group, a Student's Programme and Year from attributes), there is no password login and no Test login on the site, and the way in when Authentik fails is `docker exec pmp-backend-1 pmp-break-glass` on the VM. The steps below are for before that switch.
+**Done (2026-11-27 / 2026-12-03).** VIVES login (Authentik) is switched on: people exist only in Authentik (Role from a group, a Student's Programme and Year from attributes), there's no password login and no Test login on the site, and Users are created at their first login. See [`authentik.md`](authentik.md). The team's test Users, test Projects and their data were deleted on 2026-12-03 (a backup from just before is in `/opt/pmp/backups`).
 
-1. `/opt/pmp/logins.txt`: one line per Role, `role,email,password`, for the **first** Superuser, Teacher and Student. They're created only when there are no Users at all, and each must choose a new password at the first login. On an existing database this file changes nothing.
-2. **Switch off the Test login:** remove `DEV_LOGIN=true` from `/opt/pmp/.env` and recreate the backend (section 12). Until then anyone on the network can log in as any User.
-3. **Remove the team's test Users and data:** the dummy Students and Teachers (`…+studentNN` / `…+teacherNN` addresses of the team Gmail), test Projects, test Weekly updates and the demo Post suggestion. The Superuser can delete Users without links; others are deactivated.
-4. Create the real Users: **Users → New user** or **Import CSV** (Teacher, Student or Client, with generated Temporary passwords).
+- **Way in when Authentik fails:** `docker exec pmp-backend-1 pmp-break-glass` on the VM prints a one-time Superuser login link; `docker exec pmp-backend-1 pmp-vives-login-off` switches VIVES login off.
+- **Swapping the Authentik connection** (new client secret, other provider): the **VIVES login** screen can't change it while VIVES login is on. Use `AUTHENTIK_ISSUER_URL`, `AUTHENTIK_CLIENT_ID` and `AUTHENTIK_CLIENT_SECRET` in `.env` (they win over the screen), then recreate the backend and log in once to check.
+- `/opt/pmp/logins.txt` and `DEV_LOGIN` only matter for an empty database with VIVES login off. `DEV_LOGIN=false` is set.
 
 ## 11. `/opt/pmp/.env`: every setting
 
@@ -120,13 +153,14 @@ Empty or missing optional settings switch that feature off (the platform keeps w
 
 | Setting | Required | What |
 |---|---|---|
-| `SITE_ADDRESS` | yes | What Caddy serves: the hostname (or the bare IP for now) |
-| `SITE_URL` | | The site's address in emails, e.g. `https://pmp.vives.be` |
+| `SITE_ADDRESS` | yes | The address the Deploy's health check uses (and Caddy serves, where Caddy runs): `10.20.10.33` |
+| `SITE_URL` | | The site's address (emails, VIVES login's redirect URI): `https://projectmanagement.voltlab.net` |
+| `COMPOSE_FILE` | | `compose.yml:/etc/pmpIngress/compose.yaml`: VIVES' nginx and hardening (section 2) |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | yes | The database. Changing them on an existing database needs a manual step, so keep them |
 | `JWT_SECRET` | yes | Signs login tokens: `openssl rand -hex 32`. Changing it logs everyone out |
 | `STORAGE_SECRET` | yes | Signs the browser session: `openssl rand -hex 32` |
 | `LOGINS_PATH` | yes | `/opt/pmp/logins.txt` |
-| `DEV_LOGIN` | | `true` only while testing; **remove for real use** |
+| `DEV_LOGIN` | | `false`; ignored while VIVES login is on |
 | `GITHUB_ORG`, `GITHUB_TOKEN` | | Section 4 |
 | `TRELLO_API_KEY`, `TRELLO_TOKEN` | | Section 5 |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | | Section 6 |
@@ -152,17 +186,18 @@ From the runner's checkout (`/home/github-runner/actions-runner/_work/ProjectMan
 COMPOSE_PROJECT_NAME=pmp docker compose --env-file /opt/pmp/.env up -d --no-build backend frontend
 ```
 
-(`caddy` too after changing `SITE_ADDRESS`.) The site is unreachable for a few seconds. Check it with `curl -s https://<hostname>/api/health`, which should answer `{"status":"ok","database":"ok"}`.
+(After changing nginx's config: `docker restart pmp-ingress-1`.) The site is unreachable for a few seconds. Check it with `curl -s https://<hostname>/api/health`, which should answer `{"status":"ok","database":"ok"}`.
 
 ## 13. Checklist
 
-- [ ] Hostname + certificate, `SITE_ADDRESS`/`SITE_URL`, `/social/*` reachable, `PUBLIC_MEDIA_URL`
+- [x] Hostname + certificate (`projectmanagement.voltlab.net`, VIVES' nginx), `SITE_URL`, `/social/*` reachable
+- [ ] `PUBLIC_MEDIA_URL` set
 - [ ] Runner registered by VIVES, old runner `px6-vm` removed
-- [ ] GitHub: VIVES organisation + token; test repositories transferred or deleted; old token deleted
-- [ ] Trello: dedicated VIVES account + key/token; the personal token revoked
+- [ ] GitHub: VIVES organisation + token; old token deleted (test repositories already deleted)
+- [ ] Trello: dedicated VIVES account + key/token; the personal token revoked (test boards already deleted)
 - [ ] Email: VIVES mailbox; the team Gmail app password deleted
 - [ ] LLM: VIVES key; the personal key deleted
 - [ ] Instagram: VIVES Business account, VIVES Meta app + App Review; the team's app handed over or removed; test Reel deleted
-- [ ] TikTok: VIVES developer organisation + app + audit; the team's app handed over or removed
-- [ ] `DEV_LOGIN` removed; test Users and test data removed; real Users created
+- [ ] TikTok: VIVES developer organisation + app + audit, Connect again; the team's app handed over or removed; test video deleted
+- [x] VIVES login on, `DEV_LOGIN` off, test Users and test data removed
 - [ ] VM root password changed; backups copied off the VM
