@@ -1,7 +1,7 @@
 """Collect the real artefacts of one feature for the "How we built it" part
-and write them to media/workflow.json (committed, so assembling needs no gh).
+and write them to Media/extras/workflow.json (committed, so assembling needs no gh).
 
-    python media/workflow_data.py
+    python Media/extras/workflow_data.py
 
 The feature followed is the Quality check the video has just shown: spec
 #110, its tickets, ticket #112, pull request #120, that merge's CI and Deploy
@@ -19,7 +19,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 REPO = "vives-project-xp/ProjectManagementPlatform"
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 BRUSSELS = ZoneInfo("Europe/Brussels")
 SPEC, TICKET, PULL_REQUEST = 110, 112, 120
 

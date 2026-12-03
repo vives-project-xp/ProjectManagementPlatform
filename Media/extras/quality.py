@@ -3,7 +3,7 @@
 Run with the BACKEND's Python, because it imports the real code
 (backend/src/pmp_backend/services/media.py):
 
-    backend/.venv/Scripts/python.exe media/quality.py <work folder> <photo>...
+    backend/.venv/Scripts/python.exe Media/extras/quality.py <work folder> <photo>...
 
 It first makes the two photos that must fail (a blurred and a darkened copy
 of real photos), then writes quality.json with, per photo, the numbers the

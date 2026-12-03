@@ -11,7 +11,14 @@ from PIL import Image, ImageDraw, ImageFont
 MEDIA = Path(__file__).resolve().parent
 WORK = MEDIA / "work"
 FONTS = WORK / "fonts"
-LOGO = MEDIA.parent / "frontend" / "src" / "pmp_frontend" / "static" / "vives-logo.png"
+LOGO = (
+    MEDIA.parent.parent
+    / "frontend"
+    / "src"
+    / "pmp_frontend"
+    / "static"
+    / "vives-logo.png"
+)
 
 W, H, FPS = 1920, 1080, 30
 # House style (Huisstijlgids): VIVES red, black, white, sand; one accent.

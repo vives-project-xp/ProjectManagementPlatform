@@ -1,14 +1,15 @@
-"""Turn the recorded scenes into media/promo.mp4.
+"""Turn the recorded scenes into Media/promo.mp4.
 
-    media/.venv/Scripts/python.exe media/assemble.py [--preview]
+    Media/extras/.venv/Scripts/python.exe Media/extras/assemble.py [--preview]
 
-Reads media/work/recording/ (from record.py), media/work/upload/quality.json
+Reads Media/extras/work/recording/ (from record.py),
+Media/extras/work/upload/quality.json
 (from quality.py: what the platform's Quality check really measured),
-media/workflow.json (from workflow_data.py) and media/stats.json (from
+Media/extras/workflow.json (from workflow_data.py) and Media/extras/stats.json (from
 stats.py), and draws every frame itself: the camera (zooms), the cursor and
 click rings, the subtitles, the title card, the Quality check overlay and the
 "How we built it" part (workflow.py). ffmpeg (from imageio-ffmpeg) only
-encodes. --preview writes media/work/preview.mp4 instead.
+encodes. --preview writes Media/extras/work/preview.mp4 instead.
 """
 
 import json
@@ -213,7 +214,7 @@ class Scene:
 
 
 # The Quality check overlay: the numbers the backend's code computed for the
-# very photos uploaded in the scene (media/quality.py).
+# very photos uploaded in the scene (Media/extras/quality.py).
 
 
 @cache
@@ -433,7 +434,7 @@ def title_card(t: float, length: float) -> Image.Image:
 
 def main() -> None:
     preview = "--preview" in sys.argv
-    target = WORK / "preview.mp4" if preview else MEDIA / "promo.mp4"
+    target = WORK / "preview.mp4" if preview else MEDIA.parent / "promo.mp4"
     parts = [Card("title", TITLE_SECONDS, title_card)]
     parts += [Scene(name, seconds) for name, seconds in SCENES]
     parts += [

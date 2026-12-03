@@ -67,28 +67,28 @@ elsewhere the Pythons are in `.venv/bin/`):
 ```
 python -m uv sync --project backend --no-dev
 python -m uv sync --project frontend --no-dev
-python -m uv venv media/.venv --python 3.12
-python -m uv pip install --python media/.venv/Scripts/python.exe playwright pillow imageio-ffmpeg httpx
-media/.venv/Scripts/python.exe -m playwright install chromium
+python -m uv venv Media/extras/.venv --python 3.12
+python -m uv pip install --python Media/extras/.venv/Scripts/python.exe playwright pillow imageio-ffmpeg httpx
+Media/extras/.venv/Scripts/python.exe -m playwright install chromium
 
-python media/stats.py                                   # the numbers at the end
-python media/workflow_data.py                           # the artefacts of "How we built it"
-media/.venv/Scripts/python.exe media/record.py          # about 5 minutes; --fake-llm without a key
-media/.venv/Scripts/python.exe media/assemble.py        # writes media/promo.mp4
-media/.venv/Scripts/python.exe media/stack.py remove-db # when done
+python Media/extras/stats.py                                   # the numbers at the end
+python Media/extras/workflow_data.py                           # the artefacts of "How we built it"
+Media/extras/.venv/Scripts/python.exe Media/extras/record.py          # about 5 minutes; --fake-llm without a key
+Media/extras/.venv/Scripts/python.exe Media/extras/assemble.py        # writes Media/promo.mp4
+Media/extras/.venv/Scripts/python.exe Media/extras/stack.py remove-db # when done
 ```
 
 `record.py` starts a PostgreSQL container `pmp-video-db` on port 5440, the
 backend on 8040 and the frontend on 8041, so it never meets the test database
-(5433) or a site you run yourself. `python media/stack.py up` keeps that demo
+(5433) or a site you run yourself. `python Media/extras/stack.py up` keeps that demo
 site running to look around.
 
 Work files (the recording, logs, the Poppins font that `assemble.py` downloads
-once) go to `media/work/`; they and `media/.venv/` are not committed.
+once) go to `Media/extras/work/`; they and `Media/extras/.venv/` are not committed.
 
 The AI writes a new text every time, so a new recording has another post.
 After assembling, look at the result: `assemble.py` also saves three stills
-per part in `media/work/frames/`. If a longer text pushes a button under the
+per part in `Media/extras/work/frames/`. If a longer text pushes a button under the
 subtitle, move the camera in that scene (`rec.centre`, `rec.zoom`).
 
 ## Change it

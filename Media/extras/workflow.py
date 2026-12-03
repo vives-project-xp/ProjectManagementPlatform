@@ -2,8 +2,8 @@
 step at a time, shown with the real artefacts of one feature (the Quality
 check the video has just shown).
 
-Everything on screen comes from media/workflow.json (workflow_data.py: GitHub
-and files of this repository) and media/stats.json (stats.py). Nothing is
+Everything on screen comes from Media/extras/workflow.json (workflow_data.py: GitHub
+and files of this repository) and Media/extras/stats.json (stats.py). Nothing is
 recorded from GitHub's pages: the content is drawn here in the house style,
 without anybody's name or picture.
 """
@@ -640,7 +640,7 @@ def closing(t: float, length: float) -> Image.Image:
         draw, 330, 64, len(STEPS) - 1, lambda number: shown(t, 0.3 + number * 0.08, 0.3)
     )
 
-    # The repository's own numbers (media/stats.py), counting up.
+    # The repository's own numbers (Media/extras/stats.py), counting up.
     numbers = stats()
     counters = [
         (numbers["specs"], "specs"),
