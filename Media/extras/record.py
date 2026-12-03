@@ -27,9 +27,8 @@ UPLOAD = stack.WORK / "upload"
 PHOTOS = stack.MEDIA / "photos"
 
 UPDATE_TEXT = (
-    "We wired the soil moisture sensor and the fan to the Arduino. The fan now "
-    "starts by itself when the greenhouse gets too warm, and our tomato plants "
-    "survived their first week!"
+    "We wired the moisture sensor and the fan to the Arduino. "
+    "The fan now starts by itself when it gets too warm!"
 )
 GOOD_PHOTOS = ["sensor-wiring.jpg", "fan-test.jpg", "tomato-plants.jpg"]
 
@@ -55,76 +54,67 @@ def create_project(page: Page) -> int:
     """The Teacher creates a Project and adds a Member."""
     rec = scene(page, "1-project")
     rec.start()
-    rec.caption("A Teacher creates a Project…")
-    rec.hold(0.4)
-    rec.click(page.get_by_role("button", name="New Project"), after=0.5)
+    rec.caption("A Teacher creates a new Project")
+    rec.hold(0.9)
+    rec.click(page.get_by_role("button", name="New Project"), after=0.7)
     dialog = page.get_by_role("dialog")
     rec.zoom(dialog, 1.4, dy=40)
-    rec.type(dialog.get_by_label("Title"), seed.NEW_PROJECT["title"], delay=40)
-    rec.type(
-        dialog.get_by_label("Description (optional)"),
-        seed.NEW_PROJECT["description"],
-        delay=5,
-    )
-    rec.click(dialog.get_by_label("Product Owner"), after=0.35)
+    rec.hold(0.4)
+    rec.type(dialog.get_by_label("Title"), seed.NEW_PROJECT["title"], delay=45)
+    rec.caption("Every Project has a Product Owner and a team size")
+    rec.click(dialog.get_by_label("Product Owner"))
     owner = f"{seed.TEACHER['first_name']} {seed.TEACHER['last_name']}"
-    rec.click(page.get_by_role("option", name=owner))
+    rec.click(page.get_by_role("option", name=owner), after=0.4)
     rec.type(dialog.get_by_label("Minimum Team size"), "2")
     page.keyboard.press("Tab")
+    rec.hold(0.3)
     page.keyboard.type("4")
-    rec.hold(0.2)
-    rec.click(dialog.get_by_role("button", name="Create"), after=0.5)
+    rec.hold(0.7)
+    rec.click(dialog.get_by_role("button", name="Create"))
     rec.zoom_out()
     row = page.get_by_role("cell", name=seed.NEW_PROJECT["title"])
     row.wait_for()
-    rec.hold(0.5)
-    rec.click(row, after=0.2)
+    rec.caption("Then the Teacher adds Students as its Members")
+    rec.hold(1.2)
+    rec.click(row, after=0.1)
+    # Cut: the Project's page loading and scrolling down to its Members.
+    rec.pause()
     page.wait_for_url("**/projects/*")
     page.get_by_text("Members (0").wait_for()
     project_id = int(page.url.rsplit("/", 1)[1])
-    rec.caption("…and adds its Members")
     choice = page.get_by_label("Add a Student")
     rec.centre(choice, 380)
+    page.wait_for_timeout(500)
+    rec.resume()
+    rec.hold(0.3)
     rec.zoom(choice, 1.4, dy=110)
+    rec.hold(0.5)
     first, last, _ = seed.STUDENTS[0]
-    rec.click(choice, after=0.3)
-    page.keyboard.type(first[:3], delay=60)
-    rec.hold(0.4)
-    rec.click(page.get_by_role("option", name=f"{first} {last}").first)
+    rec.click(choice)
+    rec.click(page.get_by_role("option", name=f"{first} {last}").first, after=0.5)
     rec.click(page.get_by_role("button", name="Add Member"), after=0.3)
     page.get_by_text(f"{first} {last} —").wait_for()
-    rec.hold(1.3)
+    rec.hold(2.2)
     rec.stop()
     return project_id
 
 
 def planning(page: Page) -> None:
-    """A deadline for the new Project, then the Planning screen."""
+    """The Planning screen: today, then the days ahead."""
     rec = scene(page, "2-planning")
-    add = page.get_by_role("button", name="Add deadline")
-    rec.centre(add, 560)
     rec.start()
-    rec.caption("Deadlines and meetings are planned per Project…")
-    rec.click(add, after=0.5)
-    dialog = page.get_by_role("dialog")
-    rec.zoom(dialog, 1.4, dy=40)
-    rec.type(dialog.get_by_label("Title"), "First working prototype", delay=30)
-    day = seed.at(8, 0)[:10]
-    rec.click(dialog.get_by_label("Date"), after=0.1)
-    dialog.get_by_label("Date").fill(day)
-    rec.hold(0.5)
-    rec.click(dialog.get_by_role("button", name="Save"), after=0.6)
-    rec.zoom_out()
-    rec.hold(0.4)
-    rec.click(menu(page, "Planning"), after=0.2)
+    rec.caption("Planning shows every Project's deadlines and meetings")
+    rec.hold(0.7)
+    rec.click(menu(page, "Planning"), after=0.3)
     page.get_by_text("Weekly meetings").wait_for()
-    rec.caption("…and the Planning screen shows what is on today and this week")
-    rec.hold(0.4)
+    rec.hold(0.9)
     rec.zoom(page.get_by_text("Today", exact=True), 1.35, dy=170)
     rec.move(1010, 330)
-    rec.hold(1.6)
-    rec.scroll(250, 0.8)
-    rec.hold(1.3)
+    rec.hold(1.8)
+    rec.caption("Today comes first, then the days ahead")
+    rec.hold(1.0)
+    rec.scroll(250, 1.4)
+    rec.hold(1.9)
     rec.stop()
 
 
@@ -133,24 +123,31 @@ def weekly_update(page: Page) -> None:
     check accepts three and refuses two."""
     rec = scene(page, "3-weekly-update")
     rec.start()
-    rec.caption("Every week, Students write an update and add their photos")
-    rec.hold(0.3)
+    rec.caption("Every week, a Student writes what the team did")
+    rec.hold(0.7)
     editor = page.get_by_label("What did your team do this week?")
     rec.zoom(editor, 1.35, dy=130)
-    rec.type(editor, UPDATE_TEXT, delay=3)
-    rec.hold(0.2)
-    rec.click(page.get_by_role("button", name="Save"), after=0.3)
-    # Saving reloads the page.
+    rec.type(editor, UPDATE_TEXT, delay=8)
+    rec.hold(0.4)
+    rec.click(page.get_by_role("button", name="Save"), after=0.0)
+    # Saving reloads the page, which is blank for a moment: that moment is
+    # cut out (the last frame of a pause is the one shown).
+    rec.pause()
     page.get_by_text("Nobody has written anything yet.").wait_for(state="detached")
     page.wait_for_load_state("networkidle")
-    rec.hold(0.5)
+    page.wait_for_timeout(800)
+    rec.resume()
+    rec.hold(0.4)
+    rec.caption("Then the photos, after the Consent tick")
     consent = page.get_by_role("checkbox")
     rec.zoom(consent, 1.35, dy=60)
-    rec.click(consent, after=0.3)
+    rec.hold(0.4)
+    rec.click(consent, after=0.8)
     uploader = page.locator(".q-uploader").first
     with page.expect_file_chooser() as chooser:
-        rec.click(uploader.locator(".q-uploader__header .q-btn").first, after=0.2)
-    rec.caption("The Quality check looks at every photo before it is stored")
+        rec.click(uploader.locator(".q-uploader__header .q-btn").first, after=0.9)
+    rec.caption("The Quality check measures every photo before it is stored")
+    rec.hold(0.4)
     rec.insert("quality")
     # Cut: choosing the files and waiting for the uploads.
     rec.pause()
@@ -167,15 +164,14 @@ def weekly_update(page: Page) -> None:
     rec.centre(kept, 400)
     rec.zoom(kept, 1.35, dy=110)
     rec.resume()
-    rec.caption(
-        "Good photos are kept. A refused one is never stored, and the Student reads why"
-    )
-    box = refused.bounding_box()
-    rec.move(box["x"] + 300, box["y"] + 70)
-    rec.hold(2.0)
+    rec.caption("The three good photos are kept")
     box = kept.bounding_box()
     rec.move(box["x"] + 560, box["y"] + 150)
-    rec.hold(2.4)
+    rec.hold(2.6)
+    rec.caption("For a refused photo, the Student reads why")
+    box = refused.bounding_box()
+    rec.move(box["x"] + 300, box["y"] + 70)
+    rec.hold(3.4)
     rec.stop()
 
 
@@ -212,31 +208,40 @@ def review(page: Page) -> None:
     """The Teacher reviews the AI's Post suggestion and Posts it."""
     rec = scene(page, "4-review")
     rec.start()
-    rec.caption("A week later, the school's AI turns the update into a Post suggestion")
-    rec.hold(0.3)
-    rec.click(menu(page, "Post suggestions"), after=0.2)
+    rec.caption("A week later: the school's AI has made a Post suggestion")
+    rec.hold(0.8)
+    rec.click(menu(page, "Post suggestions"), after=0.3)
     post = page.get_by_role("button", name="Post", exact=True)
     post.wait_for()
     page.wait_for_load_state("networkidle")
-    rec.hold(0.5)
+    rec.hold(1.9)
+    # The whole suggestion fits the window: the camera does the walking.
     title = page.get_by_label("Title (at most 80 characters)")
-    rec.zoom(title, 1.25, dy=-80)
-    rec.move(1180, 330)
-    rec.hold(2.2)
-    rec.caption("It writes in Dutch, for VIVES' followers, and picks the best photo")
-    rec.centre(title, 300)
-    rec.zoom(title, 1.25, dy=160)
-    rec.move(1100, 520)
-    rec.hold(2.6)
-    rec.caption("A person always reviews it: edit, refuse, generate again, or Post")
-    rec.centre(post, 520)
-    rec.zoom(post, 1.25, dy=-20)
-    rec.hold(0.5)
-    rec.click(post, after=0.6)
+    middle = title.bounding_box()["x"] + title.bounding_box()["width"] / 2
+    rec.caption("It ranked the photos, best first, and says why")
+    rec.zoom((middle, 420), 1.4)
+    rec.move(middle + 120, 400)
+    rec.hold(3.6)
+    rec.caption("It wrote the title and the text, in Dutch")
+    # A long text makes the page scroll: the buttons come to the same height
+    # either way, clear of the subtitle.
+    rec.centre(post, 760)
+    low = post.bounding_box()["y"]
+    rec.zoom((middle, low - 150), 1.4)
+    rec.move(middle + 330, low - 180)
+    rec.hold(3.0)
+    rec.caption("A person always decides: edit, refuse, generate again…")
+    rec.move(*rec.point(page.get_by_role("button", name="Refuse", exact=True)))
+    rec.hold(1.6)
+    rec.move(*rec.point(page.get_by_role("button", name="Generate again")))
+    rec.hold(1.7)
+    rec.caption("…or Post it")
+    rec.click(post, after=1.0)
     rec.click(page.get_by_role("dialog").get_by_role("button", name="Post"), after=0.5)
     page.get_by_text("Scheduled for").first.wait_for()
     rec.zoom_out()
-    rec.hold(2.6)
+    rec.caption("Posted: it waits for the next Posting time")
+    rec.hold(3.8)
     rec.stop()
 
 
@@ -249,15 +254,20 @@ def chat(page: Page, project_id: int) -> None:
     rec = scene(page, "5-chat")
     rec.start()
     # The message box is at the very bottom: the subtitle goes to the top.
-    rec.caption("Every Project has its own Chat for the team and its Teacher", top=True)
+    rec.caption("Every Project has its own Chat", top=True)
     rec.zoom((960, 700), 1.2)
-    rec.hold(0.5)
-    rec.type(box, "Great work, team! See you at the kick-off tomorrow.", delay=20)
+    rec.hold(0.9)
+    rec.type(box, "Great work, team! See you tomorrow.", delay=22)
     page.keyboard.press("Enter")
     rec.move(1250, 420)
-    rec.hold(0.7)
-    seed.chat("Jonas", "Maes", project_id, "Thanks! We'll bring the prototype 🌱")
-    rec.hold(3.2)
+    rec.hold(0.5)
+    reply = "Thanks! We'll bring the prototype 🌱"
+    seed.chat("Jonas", "Maes", project_id, reply)
+    # The page asks for new messages every two seconds: only once the reply
+    # is on screen does its time to be read start.
+    page.get_by_text(reply).wait_for()
+    rec.caption("The team's answers appear by themselves", top=True)
+    rec.hold(3.7)
     rec.stop()
 
 

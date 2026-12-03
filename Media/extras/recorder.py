@@ -135,7 +135,8 @@ class Recorder:
         distance = math.hypot(x - x0, y - y0)
         if distance < 2:
             return
-        duration = min(0.75, 0.22 + distance / 2600)
+        # A calm hand: the viewer's eye has to be able to follow it.
+        duration = min(0.9, 0.3 + distance / 2000)
         steps = max(4, int(duration / 0.02))
         begin = time.time()
         for step in range(1, steps + 1):
@@ -153,18 +154,19 @@ class Recorder:
         box = target.bounding_box()
         return box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
 
-    def click(self, target: Locator, after: float = 0.25) -> None:
+    def click(self, target: Locator, after: float = 0.6) -> None:
+        """Move there, rest a moment, click, and let the result be seen."""
         x, y = self.point(target)
         self.move(x, y)
-        self.hold(0.08)
+        self.hold(0.3)
         self.clicks.append({"t": self.now(), "x": x, "y": y})
         self.page.mouse.click(x, y)
         self.hold(after)
 
-    def type(self, target: Locator, text: str, delay: int = 28) -> None:
-        self.click(target, after=0.1)
+    def type(self, target: Locator, text: str, delay: int = 45) -> None:
+        self.click(target, after=0.3)
         self.page.keyboard.type(text, delay=delay)
-        self.hold(0.15)
+        self.hold(0.4)
 
     def centre(self, target: Locator, y: float = 480) -> None:
         """Scroll until the target's middle is at height `y` of the window (as
@@ -173,12 +175,15 @@ class Recorder:
         box = target.bounding_box()
         distance = box["y"] + box["height"] / 2 - y
         if abs(distance) > 20:
-            self.scroll(distance, 0.5)
+            self.scroll(distance, 0.9)
 
-    def scroll(self, pixels: float, seconds: float = 0.6) -> None:
-        """Scroll the page smoothly."""
-        steps = max(1, int(seconds / 0.03))
-        for _ in range(steps):
-            self.page.mouse.wheel(0, pixels / steps)
-            self.page.wait_for_timeout(30)
-        self.hold(0.15)
+    def scroll(self, pixels: float, seconds: float = 1.0) -> None:
+        """Scroll the page smoothly: slow at both ends."""
+        steps = max(1, int(seconds / 0.025))
+        done = 0.0
+        for step in range(1, steps + 1):
+            eased = 0.5 - 0.5 * math.cos(math.pi * step / steps)
+            self.page.mouse.wheel(0, pixels * eased - done)
+            done = pixels * eased
+            self.page.wait_for_timeout(25)
+        self.hold(0.3)
