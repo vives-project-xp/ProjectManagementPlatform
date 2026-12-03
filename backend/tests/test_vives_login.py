@@ -126,6 +126,40 @@ def test_an_existing_email_is_linked(client: TestClient, authentik: FakeAuthenti
     assert stored(client, "teacher@pmp.local").authentik_sub == "sub-teacher"
 
 
+def test_an_unverified_email_still_creates_and_follows_the_user(
+    client: TestClient, authentik: FakeAuthentik
+):
+    # authentik >= 2025.10 sends email_verified false by default.
+    first = logged_in(
+        client, authentik, sub="sub-new", email="new@vives.be", email_verified=False
+    )["user"]
+    again = logged_in(
+        client, authentik, sub="sub-new", email="new@vives.be", email_verified=False
+    )["user"]
+
+    assert first["email"] == again["email"] == "new@vives.be"
+    assert stored(client, "new@vives.be").authentik_sub == "sub-new"
+
+
+def test_an_unverified_email_never_links_an_existing_account(
+    client: TestClient, authentik: FakeAuthentik
+):
+    ready_to_work(client, "superuser")
+
+    response = log_in(
+        client,
+        authentik,
+        sub="sub-someone",
+        email="teacher@pmp.local",
+        groups=["pmp-teachers"],
+        email_verified=False,
+    )
+
+    assert response.status_code == 403
+    assert "doesn't mark your email as verified" in response.json()["detail"]
+    assert stored(client, "teacher@pmp.local").authentik_sub is None
+
+
 @pytest.mark.parametrize(
     ("group", "role"),
     [
@@ -154,8 +188,7 @@ def test_each_role_group_gives_its_role(
         ),
         ({"programme": None}, "Your programme or year is missing"),
         ({"year": "7"}, "Your programme or year is missing"),
-        ({"email_verified": False}, "no verified email"),
-        ({"email": None}, "no verified email"),
+        ({"email": None}, "Your VIVES login has no email"),
     ],
 )
 def test_wrong_claims_are_refused_with_the_reason(

@@ -29,7 +29,7 @@ Once you **switch it on**, the site has no password login and no Test login any 
 | Client ID / Client Secret | keep the generated values; you paste them on the platform in step 4 |
 | Redirect URIs | **Strict**: the redirect URI shown on the platform's **VIVES login** screen, today `https://10.20.10.33/auth/callback` |
 | Signing Key | a certificate, e.g. `authentik Self-signed Certificate`. Without one the tokens can't be checked |
-| Advanced → Scopes | `openid` and `profile` (the default *authentik default OAuth Mapping* ones), plus the two mappings from step 2: **not** the default `email` mapping |
+| Advanced → Scopes | `openid`, `email`, `profile` (the default *authentik default OAuth Mapping* ones), plus the mapping from step 2 |
 | Advanced → Subject mode | the default is fine |
 | Advanced → Include claims in id_token | **on** |
 
@@ -63,23 +63,23 @@ Students need their Programme and Year on the platform: the Top 3, the Members o
 
 The attribute names can be changed on the platform's VIVES login screen if VIVES already uses others.
 
-### Verified email
+### Verified email (optional)
 
-Since authentik 2025.10 the default `email` mapping sends `email_verified: false` for everyone ([authentik docs](https://docs.goauthentik.io/add-secure-apps/providers/oauth2/verify-email-address/)). The platform then refuses the login with "Your VIVES login has no verified email". It has to: the platform links an existing account by its email, so an address nobody checked could take over someone else's account.
+Since authentik 2025.10 the default `email` mapping sends `email_verified: false` for everyone ([authentik docs](https://docs.goauthentik.io/add-secure-apps/providers/oauth2/verify-email-address/)). The platform accepts that for new accounts and for people who logged in before. It only refuses one case: an unverified email that matches an existing platform account not yet linked to that person ("... doesn't mark your email as verified"). This stops someone from typing another person's address in their Authentik profile and taking over that person's account.
 
-1. **System → Settings**: switch off **Allow users to change email**. The addresses come from VIVES, so people can't change them themselves.
-2. **Customization → Property Mappings → Create → Scope Mapping**:
-   - Name: `PMP: email (verified)`
-   - Scope name: `email`
-   - Expression:
+If that case comes up (e.g. accounts made on the platform before VIVES login), there are two ways:
 
-     ```python
-     return {
-         "email": request.user.email,
-         "email_verified": True,
-     }
-     ```
-3. In the provider's **Advanced → Scopes**, use this mapping **instead of** the default `email` mapping. Never select both.
+- **Mark VIVES addresses as verified.** Under **System → Settings**, switch off **Allow users to change email**. Then go to **Customization → Property Mappings → Create → Scope Mapping**: Name `PMP: email (verified)`, Scope name `email`, Expression:
+
+  ```python
+  return {
+      "email": request.user.email,
+      "email_verified": True,
+  }
+  ```
+
+  In the provider's **Advanced → Scopes**, use it **instead of** the default `email` mapping. Never select both.
+- **Or** delete or deactivate the old platform account, so the person gets a new one.
 
 ## 3. Application and groups
 
