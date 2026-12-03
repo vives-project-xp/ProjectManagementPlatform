@@ -9,7 +9,6 @@ from sqlalchemy.orm import sessionmaker
 from pmp_backend.api import (
     auth,
     chat,
-    dev_login,
     github,
     planning,
     programmes,
@@ -142,8 +141,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(planning.router)
     app.include_router(chat.router)
     app.include_router(social.router)
-    if settings.dev_login:
-        app.include_router(dev_login.router)
     # Publish links only once the VM is reachable from the internet (ADR 0010).
     if settings.public_media_url:
         app.include_router(publish_links.router)

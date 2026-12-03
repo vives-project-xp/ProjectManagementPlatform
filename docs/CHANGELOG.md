@@ -16,6 +16,18 @@ Numbers like #24 are GitHub issues or pull requests on [vives-project-xp/Project
 
 Newest first. Each request has the same four parts: **Before**, **Asked**, **Changed**, **Where**.
 
+### R19. The Project page in two columns, the Chat as an icon (2026-12-03)
+
+**Before.** The Project page was one long column of cards on the left half of the screen, with an outlined **CHAT** button far away at the top right. A Client's Project page had no way to the Chat except the menu.
+
+**Asked.** *"can u also make this centered? The whole table ... maybe make it double size and add 50/50 on the right side so its less long and just double width with 2 sections, also the chat button on the right is ugly, suggest me something else, and i noticed that client does not have this button"*. Of three proposals the team chose **an icon next to the title**.
+
+**Changed.**
+- The Project page is centered, twice as wide, in two columns: Status, details, Members, Clients and Made by on the left; Photo, repository, Trello, Planning and Weekly updates on the right. On narrow screens they stand one under the other.
+- The Chat is a round chat icon right next to the Project's title, with a red count of Unread messages. A Client's Project page has the same icon.
+
+**Where.** `projects_page.py` (`PAGE_WIDTH`, `COLUMN`, markers `project-columns`, `project-left`, `project-right`), `shell.chat_icon` (markers `open-chat`, `open-chat-unread`), `my_projects_page.py`.
+
 ### R18. The VIVES favicon (2026-11-26)
 
 **Before.** The browser tab showed NiceGUI's default icon.
@@ -304,6 +316,10 @@ Newest first. "Live" means deployed to the VIVES VM by the Deploy workflow. "Mig
 | | What | Issue | PR |
 |---|---|---|---|
 | Docs | **`docs/handover.md` brought up to date for VIVES IT:** a short swap recipe for every external credential (edit `.env`, recreate, how to check it works, revoke the old one), VIVES' nginx ingress and hostname, TikTok **Connect again** to swap the account, swapping the Authentik connection while VIVES login is on, what was cleaned up on 2026-12-03, and the checklist ticked where done | | |
+| Change | **R19:** the Project page centered in two columns, the Chat as an icon with the Unread count next to the title (also for Clients) | R19 | |
+| Fix | **During a Deploy you saw the old password login:** a page that can't reach the backend sent you to the login page, which then fell back to the password form. Now the login page says "The platform is being updated, one moment", tries again every 3 seconds and brings you back to your page, still logged in; the password form only shows while VIVES login is really off | | |
+| Removed | **The Test login** (`DEV_LOGIN`, `api/dev_login.py`, the card on the login page): with VIVES login it had no use and was a risk | | |
+| New | **My account → Send a test notification:** shows one notification at once, to tell a blocked browser or Windows/Mac setting apart from the platform. Also fixes the flaky `test_log_out_returns_to_login` (it logged out while the Users page was loading) | | |
 | New | **TikTok alerts for staff:** while the Weekly slideshow waits for Review or for its song (TikTok inbox, To post today), every Teacher and the Superuser get a red count on Post suggestions or Scheduled posts, a **TikTok** banner on Planning and a browser notification once per state; **My account** gets the switch **TikTok alerts** (staff, on by default); `/api/notifications` returns them as `tiktok`; no email fallback (browser notifications work, #148); no migration | #151 | |
 | Fix | **VIVES login gave a 500:** Authentik takes about 2 seconds per answer, and `/auth/callback` waited for the backend before sending the page, past NiceGUI's 3-second limit. The page now shows a spinner and finishes the login after it is sent. The backend logs why a VIVES login was refused. Since authentik 2025.10 the default `email` mapping marks every address as unverified, which the platform refused. Now an unverified email is accepted for a new account and for someone who logged in before (by Authentik's id). It never links an existing account found by email: that is refused. `docs/authentik.md` explains the optional verified `email` mapping | #164 | #167 |
 

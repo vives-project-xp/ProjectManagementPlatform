@@ -6,10 +6,8 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from fastapi.testclient import TestClient
 
-from pmp_backend.app import create_app
 from pmp_backend.models import BreakGlassCode
 from pmp_backend.services import break_glass
-from pmp_backend.settings import Settings
 from tests.conftest import STARTING_ACCOUNTS, auth, create_student, ready_to_work
 from tests.test_vives_login import switch_on
 
@@ -34,15 +32,10 @@ def test_no_password_login_once_on(client: TestClient):
     assert login.json()["detail"] == "Log in with VIVES."
 
 
-def test_the_test_login_never_works_once_on(settings: Settings):
-    with TestClient(
-        create_app(settings.model_copy(update={"dev_login": True}))
-    ) as client:
-        assert client.get("/api/dev-login/users").status_code == 200
-        switch_on(client)
-
-        assert client.get("/api/dev-login/users").status_code == 404
-        assert client.post("/api/dev-login", json={"user_id": 1}).status_code == 404
+def test_there_is_no_test_login(client: TestClient):
+    # Removed on 2026-12-03: only VIVES login and the Break-glass link.
+    assert client.get("/api/dev-login/users").status_code == 404
+    assert client.post("/api/dev-login", json={"user_id": 1}).status_code == 404
 
 
 def test_people_are_not_created_or_reset_here_once_on(client: TestClient):

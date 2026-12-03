@@ -10,7 +10,14 @@ from pmp_frontend import api
 from pmp_frontend.clients_section import client_label
 from pmp_frontend.photos import show_photo
 from pmp_frontend.planning import my_planning_card
-from pmp_frontend.shell import guard, no_access, page_frame, role_page, token
+from pmp_frontend.shell import (
+    chat_icon,
+    guard,
+    no_access,
+    page_frame,
+    role_page,
+    token,
+)
 from pmp_frontend.social_page import media_grid
 from pmp_frontend.theme import external_link
 from pmp_frontend.times import shown
@@ -29,12 +36,15 @@ def _project_link(project: dict[str, Any]) -> None:
         ui.label(project["title"]).classes("text-h6")
 
 
-def _followed_page(project: dict[str, Any]) -> None:
+async def _followed_page(project: dict[str, Any]) -> None:
     archived = project["status"] == "archived"
     ui.link("← My projects", "/my-projects").classes("text-dark")
     with ui.card().classes("w-full max-w-2xl"):
         show_photo(project["id"], project["photo_version"])
-        ui.label(project["title"]).classes("text-h5")
+        with ui.row().classes("items-center gap-2 no-wrap"):
+            ui.label(project["title"]).classes("text-h5")
+            # R19: the Chat from here too, as on the staff's Project page.
+            await chat_icon(project["id"])
         if archived:
             ui.label("This Project is archived.").classes("text-caption").mark(
                 "archived-note"
@@ -109,7 +119,7 @@ def register() -> None:
             except api.ApiError as problem:
                 ui.label(problem.message)
                 return None
-            _followed_page(project)
+            await _followed_page(project)
             with ui.element("div").classes("w-full max-w-2xl"):
                 await my_planning_card(
                     lambda: api.followed_planning(token(), project_id)

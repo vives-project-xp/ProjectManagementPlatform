@@ -15,6 +15,7 @@ from pmp_frontend.repos import github_buttons, repository_card
 from pmp_frontend.shell import (
     ErrorMessage,
     SaveButton,
+    chat_icon,
     confirm,
     guard,
     no_access,
@@ -26,6 +27,9 @@ from pmp_frontend.social_page import weekly_updates_card
 from pmp_frontend.trello import trello_buttons, trello_card
 
 STAFF = {"superuser", "teacher"}
+# R19: the Project page, centered, in two columns of one card width each.
+PAGE_WIDTH = "max-w-[66rem]"
+COLUMN = "w-full xl:w-1/2 min-w-0 gap-4"
 
 COLUMNS = [
     {"name": "photo", "label": "", "field": "photo", "align": "left"},
@@ -246,69 +250,77 @@ def register() -> None:
                 )
 
             archived = project["status"] == "archived"
-            ui.link("← Projects", "/projects").classes("text-dark")
-            with ui.row().classes("w-full items-center"):
-                heading = ui.label(project["title"]).classes("text-h4")
-                ui.space()
-                ui.button(
-                    "Chat",
-                    icon="forum",
-                    on_click=lambda: ui.navigate.to(f"/chats/{project_id}"),
-                ).props("outline color=dark").mark("open-chat")
-            # Status, Open for choice, Archive/Restore and Delete together in one
-            # card instead of loose under the title (#81).
-            with ui.card().classes("w-full max-w-lg").mark("status-card"):
-                with ui.row().classes("w-full items-center"):
-                    ui.label("Status").classes("text-h6")
-                    ui.badge(
-                        project["status"].capitalize(),
-                        color="grey-7" if archived else "positive",
-                    ).mark("status-badge")
-                if not archived:
-                    # Students can pick it in their Top 3 (spec #37).
-                    ui.switch(
-                        "Open for choice",
-                        value=project["open_for_choice"],
-                        on_change=toggle_choice,
-                    ).mark("open-for-choice")
-                status_error = ErrorMessage()
-                with ui.row().classes("w-full items-center gap-2"):
-                    ui.button(
-                        "Restore" if archived else "Archive",
-                        icon="unarchive" if archived else "archive",
-                        on_click=change_status,
-                    ).props("outline color=dark").mark("change-status")
-                    ui.space()
-                    # Only Active Projects without Makers can be deleted (the
-                    # backend also refuses one with Members, with a message).
-                    if not archived and not project["makers"]:
-                        ui.button("Delete", icon="delete", on_click=delete).props(
-                            "flat color=negative"
-                        ).mark("delete-project")
-            photo_card(project, editable=not archived)
-            await repository_card(project, editable=not archived)
-            await trello_card(project, editable=not archived)
-            await planning_card(project, editable=not archived)
-            await weekly_updates_card(project_id)
-            if archived:
-                # Archived Projects are read-only: shown, never edited.
-                with ui.card().classes("w-full max-w-lg"):
-                    _read_only_details(project)
-            else:
-                with ui.card().classes("w-full max-w-lg"):
-                    read_fields, fields = _project_form(teachers, project)
-                    error_message = ErrorMessage()
-                    save_button = SaveButton(fields, save)
-                    save_button.button.mark("save-project")
-                with ui.card().classes("w-full max-w-lg"):
-                    await _members_section(project)
-            with ui.card().classes("w-full max-w-lg"):
-                await clients_section(project, editable=not archived)
-            if project["makers"]:
-                with ui.card().classes("w-full max-w-lg"):
-                    ui.label("Made by").classes("text-h6")
-                    for maker in project["makers"]:
-                        ui.label(_maker_label(maker))
+            # R19: centered, two columns of cards side by side on wide screens
+            # (one under the other on small ones) instead of one long column.
+            with ui.column().classes(f"w-full {PAGE_WIDTH} self-center gap-4"):
+                ui.link("← Projects", "/projects").classes("text-dark")
+                with ui.row().classes("items-center gap-2 no-wrap"):
+                    heading = ui.label(project["title"]).classes("text-h4")
+                    await chat_icon(project_id)
+                with (
+                    ui.element("div")
+                    .classes("w-full flex flex-col xl:flex-row gap-6 items-start")
+                    .mark("project-columns")
+                ):
+                    with ui.column().classes(COLUMN).mark("project-left"):
+                        # Status, Open for choice, Archive/Restore and Delete
+                        # together in one card (#81).
+                        with ui.card().classes("w-full").mark("status-card"):
+                            with ui.row().classes("w-full items-center"):
+                                ui.label("Status").classes("text-h6")
+                                ui.badge(
+                                    project["status"].capitalize(),
+                                    color="grey-7" if archived else "positive",
+                                ).mark("status-badge")
+                            if not archived:
+                                # Students can pick it in their Top 3 (spec #37).
+                                ui.switch(
+                                    "Open for choice",
+                                    value=project["open_for_choice"],
+                                    on_change=toggle_choice,
+                                ).mark("open-for-choice")
+                            status_error = ErrorMessage()
+                            with ui.row().classes("w-full items-center gap-2"):
+                                ui.button(
+                                    "Restore" if archived else "Archive",
+                                    icon="unarchive" if archived else "archive",
+                                    on_click=change_status,
+                                ).props("outline color=dark").mark("change-status")
+                                ui.space()
+                                # Only Active Projects without Makers can be
+                                # deleted (the backend also refuses one with
+                                # Members, with a message).
+                                if not archived and not project["makers"]:
+                                    ui.button(
+                                        "Delete", icon="delete", on_click=delete
+                                    ).props("flat color=negative").mark(
+                                        "delete-project"
+                                    )
+                        if archived:
+                            # Archived Projects are read-only: shown, never edited.
+                            with ui.card().classes("w-full"):
+                                _read_only_details(project)
+                        else:
+                            with ui.card().classes("w-full"):
+                                read_fields, fields = _project_form(teachers, project)
+                                error_message = ErrorMessage()
+                                save_button = SaveButton(fields, save)
+                                save_button.button.mark("save-project")
+                            with ui.card().classes("w-full"):
+                                await _members_section(project)
+                        with ui.card().classes("w-full"):
+                            await clients_section(project, editable=not archived)
+                        if project["makers"]:
+                            with ui.card().classes("w-full"):
+                                ui.label("Made by").classes("text-h6")
+                                for maker in project["makers"]:
+                                    ui.label(_maker_label(maker))
+                    with ui.column().classes(COLUMN).mark("project-right"):
+                        photo_card(project, editable=not archived)
+                        await repository_card(project, editable=not archived)
+                        await trello_card(project, editable=not archived)
+                        await planning_card(project, editable=not archived)
+                        await weekly_updates_card(project_id)
         return None
 
 
