@@ -45,13 +45,15 @@ def show_photo(project_id: int, version: int | None) -> None:
     if url is None:
         with (
             ui.element("div")
-            .classes("w-full max-w-lg h-48 flex flex-center rounded-borders")
+            .classes("w-full max-w-lg mx-auto h-48 flex flex-center rounded-borders")
             .style(PLACEHOLDER_STYLE)
             .mark("photo-placeholder")
         ):
             ui.icon("image", size="xl")
     else:
-        ui.image(url).classes("w-full max-w-lg rounded-borders").mark("project-photo")
+        ui.image(url).classes("w-full max-w-lg mx-auto rounded-borders").mark(
+            "project-photo"
+        )
 
 
 def photo_card(project: dict[str, Any], *, editable: bool) -> None:
