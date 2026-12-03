@@ -268,7 +268,8 @@ async def notifications(token: str, since: int | None) -> dict[str, Any]:
     """What to show as browser notifications (#148): `latest` (the next
     `since`) and `chat`, the new messages of others in the User's own Chats
     after `since` (message_id, project_id, project_title, author, text,
-    mentions_me); nothing on the first call (`since` None)."""
+    mentions_me); nothing on the first call (`since` None). `tiktok`: the
+    User's TikTok alerts right now (key, text, url; #151)."""
     query = "" if since is None else f"?since={since}"
     return await _request("GET", f"/api/notifications{query}", token=token)
 

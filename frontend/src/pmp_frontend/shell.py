@@ -54,6 +54,9 @@ NAVIGATION: dict[str, list[tuple[str, str, str]]] = {
 # The navigation items that show the Unread badge (spec #91), and how often it
 # is refreshed.
 CHAT_PATHS = {"/chat", "/chats"}
+# The menu items where staff do what a TikTok alert asks (#151); each gets a
+# red count of its alerts.
+ALERT_PATHS = ("/post-suggestions", "/scheduled-posts")
 # Only Students in a Project have a Weekly update (spec #110).
 PROJECT_ONLY_PATHS = {"/weekly-update"}
 BADGE_SECONDS = 10.0
@@ -99,6 +102,7 @@ def navigation(user: api.CurrentUser) -> None:
     """The left menu (R17): the Role's screens one under the other, then My
     account, the User's name and Log out at the bottom."""
     current = _current_path()
+    alert_badges: dict[str, ui.badge] = {}
     with ui.column().classes("w-full h-full gap-0 no-wrap py-2"):
         # Until the Temporary password is changed, there is nowhere else to go.
         if not user.must_change_password:
@@ -111,8 +115,16 @@ def navigation(user: api.CurrentUser) -> None:
                     _unread_badge(
                         link, hide_without_chat=user.role in ("student", "client")
                     )
+                if path in ALERT_PATHS:
+                    with link:
+                        alert_badges[path] = (
+                            ui.badge(color="primary")
+                            .props("rounded")
+                            .mark(f"alert-badge-{path}")
+                        )
+                    alert_badges[path].set_visibility(False)
         if not user.must_change_password:
-            _browser_notifications()
+            _browser_notifications(alert_badges)
         ui.space()
         ui.separator()
         if not user.must_change_password:
@@ -177,6 +189,31 @@ window.pmpNotify = function (items) {
     localStorage.setItem("pmpLastNotified", String(last));
   } catch (e) {}
 };
+// TikTok alerts (#151): each one (a slideshow in one state) only once.
+window.pmpAlert = function (items) {
+  if (!("Notification" in window)) return;
+  if (Notification.permission !== "granted") return;
+  let shown = [];
+  try {
+    shown = JSON.parse(localStorage.getItem("pmpAlertsShown") || "[]");
+  } catch (e) {}
+  for (const item of items) {
+    if (shown.includes(item.key)) continue;
+    shown.push(item.key);
+    const note = new Notification(item.title, {
+      body: item.body,
+      tag: "pmp-tiktok-" + item.key,
+    });
+    note.onclick = function () {
+      window.focus();
+      window.location.href = item.url;
+      note.close();
+    };
+  }
+  try {
+    localStorage.setItem("pmpAlertsShown", JSON.stringify(shown.slice(-50)));
+  } catch (e) {}
+};
 </script>"""
 
 
@@ -194,9 +231,23 @@ def notification_items(chat: list[dict[str, Any]]) -> list[dict[str, Any]]:
     ]
 
 
-def _browser_notifications() -> None:
-    """Every minute, show new Chat messages as Windows/Mac notifications, when
-    the browser allows them (#148)."""
+def alert_items(tiktok: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """What pmpAlert shows for TikTok alerts."""
+    return [
+        {
+            "key": alert["key"],
+            "title": "TikTok",
+            "body": alert["text"],
+            "url": alert["url"],
+        }
+        for alert in tiktok
+    ]
+
+
+def _browser_notifications(alert_badges: dict[str, ui.badge]) -> None:
+    """Every minute, show new Chat messages and TikTok alerts as Windows/Mac
+    notifications, when the browser allows them (#148, #151), and count the
+    TikTok alerts on their menu items."""
     ui.add_body_html(NOTIFY_SCRIPT)
     seen: dict[str, int | None] = {"since": None}
 
@@ -210,6 +261,15 @@ def _browser_notifications() -> None:
         if items:
             ui.run_javascript(
                 f"window.pmpNotify && window.pmpNotify({json.dumps(items)})"
+            )
+        alerts = found.get("tiktok", [])
+        for path, badge in alert_badges.items():
+            count = sum(1 for alert in alerts if alert["url"] == path)
+            badge.text = str(count)
+            badge.set_visibility(count > 0)
+        if alerts:
+            ui.run_javascript(
+                f"window.pmpAlert && window.pmpAlert({json.dumps(alert_items(alerts))})"
             )
 
     ui.timer(0.5, look, once=True)

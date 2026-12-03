@@ -2,6 +2,7 @@
 Project's page and on My project, the Planning screen, and the Today banner."""
 
 from collections.abc import Awaitable, Callable
+from contextlib import suppress
 from itertools import groupby
 from typing import Any
 
@@ -60,6 +61,18 @@ def today_banner(items: list[Item], *, show_project: bool) -> None:
             project = f" ({_for_whom(item)})" if show_project else ""
             place = f" · {item['place']}" if item["place"] else ""
             ui.label(f"{_hours(item)} · {item['title']}{project}{place}")
+
+
+def tiktok_banner(alerts: list[dict]) -> None:
+    """Staff's TikTok alerts (#151), each with a link to where it's done."""
+    if not alerts:
+        return
+    with ui.card().classes("w-full border-l-4 border-[#e00020]").mark("tiktok-banner"):
+        ui.label("TikTok").classes("text-h6")
+        for alert in alerts:
+            with ui.row().classes("items-center gap-3"):
+                ui.label(alert["text"])
+                ui.link("Open", alert["url"]).classes("text-dark")
 
 
 # Dialogs: the fields of a new or changed item, or None when cancelled.
@@ -464,6 +477,9 @@ def register() -> None:
         async def content() -> None:
             planning = await api.planning(token(), mine=only_mine.value)
             items = planning["items"]
+            # Only the banner depends on it.
+            with suppress(api.ApiError):
+                tiktok_banner((await api.notifications(token(), None))["tiktok"])
             today_banner(items, show_project=True)
 
             def row(item: Item) -> None:
