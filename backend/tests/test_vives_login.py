@@ -1,5 +1,6 @@
 """VIVES login through Authentik (spec #160, #161), against testing.FakeAuthentik."""
 
+import logging
 from datetime import UTC, datetime
 
 import pytest
@@ -166,6 +167,17 @@ def test_wrong_claims_are_refused_with_the_reason(
     assert message in response.json()["detail"]
     with client.app.state.sessionmaker() as session:
         assert session.query(User).filter_by(authentik_sub="sub-1").count() == 0
+
+
+def test_a_refusal_is_logged_with_the_reason(
+    client: TestClient, authentik: FakeAuthentik, caplog
+):
+    # The person sees the reason on screen; the log lets the team see it too.
+    with caplog.at_level(logging.WARNING, logger="pmp_backend.services.vives_login"):
+        response = log_in(client, authentik, groups=[])
+
+    assert response.status_code == 403
+    assert "A VIVES login was refused: You have no role on the platform" in caplog.text
 
 
 def test_a_new_programme_is_added_to_the_list(

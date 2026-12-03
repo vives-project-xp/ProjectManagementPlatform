@@ -438,7 +438,12 @@ def log_in(
     claims = claims_of(
         oidc, config, settings, code=code, code_verifier=code_verifier, nonce=nonce
     )
-    return user_for(session, identity(config, claims))
+    try:
+        return user_for(session, identity(config, claims))
+    except VivesLoginError as error:
+        # Only the person sees the message; keep it for the team as well.
+        log.warning("A VIVES login was refused: %s", error)
+        raise
 
 
 # The VIVES login screen (#162)

@@ -1,5 +1,7 @@
 """VIVES login on the login page and its callback (spec #160, #161)."""
 
+import asyncio
+import sys
 from datetime import UTC, datetime
 from urllib.parse import parse_qs, urlsplit
 
@@ -75,6 +77,30 @@ async def test_the_callback_logs_in(
 
     await user.should_see(marker="navigation", retries=30)
     await user.should_see("Projects")
+
+
+async def test_a_slow_authentik_still_logs_in(
+    user: User, backend_in_process, leaving: list[str], monkeypatch
+) -> None:
+    # Authentik took ~2 s per answer on the VM; a page not built within
+    # NiceGUI's 3 s response timeout became a 500 (2026-12-03).
+    query = await go_to_authentik(user, leaving)
+    authentik = backend_in_process.state.oidc
+    code = authentik.issue(
+        authentik.claims(groups=["pmp-teachers"]), nonce=query["nonce"]
+    )
+    api = sys.modules["pmp_frontend.api"]
+    real = api.vives_login
+
+    async def slow(*args, **kwargs):
+        await asyncio.sleep(4)
+        return await real(*args, **kwargs)
+
+    monkeypatch.setattr(api, "vives_login", slow)
+
+    await user.open(f"/auth/callback?code={code}&state={query['state']}")
+
+    await user.should_see(marker="navigation", retries=60)
 
 
 async def test_a_wrong_state_is_refused(user: User, leaving: list[str]) -> None:
