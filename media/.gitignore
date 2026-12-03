@@ -1,0 +1,6 @@
+# Work files of the promo video: never committed.
+.venv/
+work/
+__pycache__/
+*.webm
+*.log

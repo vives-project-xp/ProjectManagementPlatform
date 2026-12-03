@@ -1,0 +1,12 @@
+{
+  "counted_on": "2026-12-03",
+  "specs": 11,
+  "tickets": 70,
+  "tickets_closed": 66,
+  "merged_pull_requests": 90,
+  "backend_tests": 500,
+  "frontend_tests": 182,
+  "adrs": 11,
+  "migrations": 36,
+  "tests": 682
+}
