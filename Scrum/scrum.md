@@ -4,6 +4,18 @@ Wekelijkse scrum van het team. De nieuwste week staat bovenaan, de oudste ondera
 
 ---
 
+## Scrum 03/12/2026
+
+**vorige keer**
+- site klaargezet voor de overgang naar authentik
+- browser notificaties toegevoegd
+- tiktok documentatie opgezet 
+
+  **deze week**
+- zorgen dat authentik volledig afgewerkt is
+- automatisch posten op instagram
+- verder werken aan tiktok posts via de social media agent 
+
 ## Scrum 26/11/2026
 
 **vorige keer**
