@@ -46,21 +46,58 @@ from style import (
 RECORDING = WORK / "recording"
 
 CROSSFADE = 0.4
-CAMERA_SECONDS = 0.7
+CAMERA_SECONDS = 0.9
 
-# The storyboard: the title card, the recorded scenes with the seconds each
-# may take (a scene is sped up evenly to fit), then the beats of "How we
-# built it" (workflow.BEATS).
-TITLE_SECONDS = 4.0
+# The storyboard: the title card, who uses the platform, the recorded scenes,
+# then the beats of "How we built it" (workflow.BEATS). A scene's length is
+# set by the holds in record.py; SPEED is how much faster than recorded it
+# plays (1.0 is real time).
+TITLE_SECONDS = 5.4
+WHO_SECONDS = 8.0
+SPEED = 1.12
+# (recording, its name on the chapter label).
 SCENES = [
-    ("1-project", 10.4),
-    ("2-planning", 8.0),
-    ("3-weekly-update", 15.6),
-    ("4-review", 10.8),
-    ("5-chat", 5.0),
+    ("1-project", "Projects and teams"),
+    ("2-planning", "Planning"),
+    ("3-weekly-update", "The Weekly update"),
+    ("4-review", "The AI's Post suggestion"),
+    ("5-chat", "Chat"),
 ]
-# How long an overlay freezes its scene.
-INSERTS = {"quality": 7.4}
+
+# The Quality check overlay: one photo at a time. A refused photo keeps the
+# stage a little longer, so its verdict can be read.
+QUALITY_FIRST = 0.4
+QUALITY_VERDICT = 1.8  # into a photo's own time
+QUALITY_ACCEPTED = 2.1
+QUALITY_REFUSED = 3.2
+QUALITY_END = 1.0
+
+
+def quality_starts() -> list[float]:
+    """When each photo's card arrives, and last when the overlay ends."""
+    moments, moment = [], QUALITY_FIRST
+    for photo in quality()["photos"]:
+        moments.append(moment)
+        moment += QUALITY_ACCEPTED if photo["accepted"] else QUALITY_REFUSED
+    return [*moments, moment + QUALITY_END]
+
+
+def insert_seconds(name: str) -> float:
+    """How long an overlay freezes its scene."""
+    return {"quality": quality_starts()[-1]}[name]
+
+
+def insert_captions(name: str) -> list[tuple[float, str]]:
+    """An overlay's own subtitles (seconds into it, text); until the first
+    one, the scene's subtitle stays."""
+    found: list[tuple[float, str]] = []
+    for start, photo in zip(quality_starts(), quality()["photos"], strict=False):
+        if photo["accepted"]:
+            continue
+        reason = photo["message"].split(":")[0].replace("This photo is ", "")
+        ending = "refused as well" if found else "this photo is refused"
+        found.append((start + QUALITY_VERDICT, f"{reason.capitalize()}: {ending}"))
+    return found
 
 
 # The cursor
@@ -85,24 +122,52 @@ def draw_cursor(frame: Image.Image, x: float, y: float) -> None:
     frame.paste(image, (round(x) - 4, round(y) - 4), image)
 
 
+# The chapter label: which part of the site this is. It sits in the site's
+# own (empty) header bar for the first seconds of a scene, before the camera
+# moves in.
+CHAPTER_SECONDS = 3.2
+
+
+@lru_cache(maxsize=8)
+def chapter_image(text: str) -> Image.Image:
+    face = font("Regular", 28)
+    width, height = int(face.getlength(text)) + 56, 52
+    image = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    draw.rounded_rectangle((0, 0, width - 1, height - 1), radius=26, fill=RED)
+    draw.text((width / 2, height / 2), text, font=face, fill=WHITE, anchor="mm")
+    return image
+
+
+def draw_chapter(frame: Image.Image, text: str, alpha: float) -> None:
+    if not text or alpha <= 0:
+        return
+    image = chapter_image(text)
+    if alpha < 1:
+        image = image.copy()
+        image.putalpha(image.getchannel("A").point(lambda a: int(a * alpha)))
+    frame.paste(image, (W - 48 - image.width, 6), image)
+
+
 # A recorded scene
 
 
 class Scene:
-    def __init__(self, name: str, seconds: float) -> None:
+    def __init__(self, name: str, speed: float = 1.0, chapter: str = "") -> None:
         self.name = name
+        self.chapter = chapter
         self.folder = RECORDING / name
         log = json.loads((self.folder / "log.json").read_text(encoding="utf-8"))
         self.log = log
         self.frames = log["frames"]
         self.inserts = [
-            (insert["t"], insert["name"], INSERTS[insert["name"]])
+            (insert["t"], insert["name"], insert_seconds(insert["name"]))
             for insert in log["inserts"]
         ]
         frozen = sum(length for _, _, length in self.inserts)
-        self.duration = seconds
         # Scene seconds per output second.
-        self.speed = log["duration"] / (seconds - frozen)
+        self.speed = speed
+        self.duration = log["duration"] / speed + frozen
         self._decoded: tuple[int, Image.Image] | None = None
         self._base: tuple[tuple, Image.Image] | None = None
 
@@ -164,12 +229,28 @@ class Scene:
             before = point
         return before["x"], before["y"]
 
-    def caption(self, t: float, ts: float) -> tuple[str, float, bool]:
+    @cache  # noqa: B019 (a handful of scenes, alive until the end anyway)
+    def captions(self) -> list[tuple[float, str, bool]]:
+        """Every subtitle of the scene: (output seconds, text, at the top),
+        the overlays' own among them."""
+        found = [
+            (self.output_time(caption["t"]), caption["text"], caption.get("top", False))
+            for caption in self.log["captions"]
+        ]
+        for at, name, _ in self.inserts:
+            begins = at / self.speed + sum(
+                length for other, _, length in self.inserts if other < at
+            )
+            found += [
+                (begins + after, text, False) for after, text in insert_captions(name)
+            ]
+        return sorted(found)
+
+    def caption(self, t: float) -> tuple[str, float, bool]:
         text, since, top = "", 0.0, False
-        for caption in self.log["captions"]:
-            if caption["t"] <= ts + 1e-6:
-                text, since = caption["text"], self.output_time(caption["t"])
-                top = caption.get("top", False)
+        for start, words, at_top in self.captions():
+            if start <= t + 1e-6:
+                text, since, top = words, start, at_top
         return text, ease((t - since) / 0.3), top
 
     def frame(self, t: float) -> Image.Image:
@@ -189,8 +270,11 @@ class Scene:
             )
             self._base = (key, source.resize((W, H), Image.LANCZOS, box=box))
         frame = self._base[1].copy()
+        draw_chapter(
+            frame, self.chapter, min(ease(t / 0.4), ease((CHAPTER_SECONDS - t) / 0.4))
+        )
         if overlay is not None:
-            frame = OVERLAYS[overlay[0]](frame, overlay[1], INSERTS[overlay[0]])
+            frame = OVERLAYS[overlay[0]](frame, overlay[1], insert_seconds(overlay[0]))
         else:
             draw = ImageDraw.Draw(frame, "RGBA")
             for click in self.log["clicks"]:
@@ -208,7 +292,7 @@ class Scene:
                     )
             mx, my = self.mouse(ts)
             draw_cursor(frame, (mx - left) * scale, (my - top) * scale)
-        text, alpha, top = self.caption(t, ts)
+        text, alpha, top = self.caption(t)
         draw_caption(frame, text, alpha, top)
         return frame
 
@@ -269,17 +353,18 @@ def quality_overlay(frame: Image.Image, t: float, length: float) -> Image.Image:
         ("White share", "white_share", lambda v: f"{v * 100:.1f}%",
          f"max {limits['max_white_share'] * 100:.0f}%"),
     ]  # fmt: skip
+    starts = quality_starts()
     for number, photo in enumerate(cards):
-        local = t - 0.5 - number * 0.85
+        local = t - starts[number]
         left = panel[0] + 48 + number * (width + gap)
-        shown = ease(local / 0.3 + 1)
+        shown = ease(local / 0.3)
         if shown <= 0:
             continue
         draw.rounded_rectangle(
             (left, top, left + width, top + 580), radius=18, fill=fade(SAND, shown)
         )
         picture = thumbnail(photo["path"], width - 24, 196)
-        scan = min(1.0, max(0.0, local / 0.7))
+        scan = min(1.0, max(0.0, (local - 0.2) / 0.7))
         if scan < 1:
             # Not looked at yet: greyed, until the scan line has passed.
             grey = ImageEnhance.Brightness(picture.convert("L").convert("RGB")).enhance(
@@ -307,7 +392,7 @@ def quality_overlay(frame: Image.Image, t: float, length: float) -> Image.Image:
             font=font("Regular", 19), fill=fade(GREY, shown), anchor="lm",
         )  # fmt: skip
         for row, (label, key, show, limit) in enumerate(rows):
-            age = local - 0.7 - row * 0.28
+            age = local - 0.9 - row * 0.3
             if age <= 0:
                 continue
             alpha = ease(age / 0.2)
@@ -339,10 +424,16 @@ def quality_overlay(frame: Image.Image, t: float, length: float) -> Image.Image:
                     15 * out_back((age - 0.45) / 0.25),
                     photo[f"{key}_ok"],
                 )
-        verdict = local - 1.75
+        verdict = local - QUALITY_VERDICT
         if verdict > 0:
             pop = out_back(verdict / 0.3)
             ok = photo["accepted"]
+            if not ok:
+                # A red edge: this is the card to look at.
+                draw.rounded_rectangle(
+                    (left, top, left + width, top + 580),
+                    radius=18, outline=fade(RED, ease(verdict / 0.3)), width=5,
+                )  # fmt: skip
             reason = ""
             if not ok:
                 reason = photo["message"].split(":")[0].replace("This photo is ", "")
@@ -388,6 +479,9 @@ class Card:
         self.draw = draw
         self.caption = caption
 
+    def captions(self) -> list[tuple[float, str, bool]]:
+        return [(0.0, self.caption, False)] if self.caption else []
+
     def frame(self, t: float) -> Image.Image:
         t = min(max(t, 0.0), self.duration)
         frame = self.draw(t, self.duration)
@@ -429,14 +523,85 @@ def title_card(t: float, length: float) -> Image.Image:
     return frame
 
 
+def who_card(t: float, length: float) -> Image.Image:
+    """What the platform is for, and for whom: for a first-time viewer."""
+    frame = Image.new("RGB", (W, H), WHITE)
+    draw = ImageDraw.Draw(frame, "RGBA")
+    rise(
+        draw.text, t, 0.0, 160, 200, "One web app, from start to finish",
+        font("Regular", 68), BLACK, anchor="lm",
+    )  # fmt: skip
+    draw.rectangle((160, 256, 160 + 180 * ease((t - 0.2) / 0.6), 264), fill=RED)
+    columns = [
+        ("Teachers", ["create Projects, form", "the teams and plan"]),
+        ("Students", ["report every week,", "with text and photos"]),
+        ("The school's AI", ["proposes a social media", "post; a person reviews it"]),
+    ]
+    gap = 36
+    width = (W - 320 - 2 * gap) / 3
+    for number, (who, lines) in enumerate(columns):
+        start = 1.0 + number * 1.9
+        alpha = ease((t - start) / 0.5)
+        if alpha <= 0:
+            continue
+        left = 160 + number * (width + gap)
+        top = 400 + 24 * (1 - alpha)
+        draw.rounded_rectangle(
+            (left, top, left + width, top + 340), radius=24, fill=fade(SAND, alpha)
+        )
+        draw.text(
+            (left + 44, top + 84), who, font=font("Regular", 50),
+            fill=fade(BLACK, alpha), anchor="lm",
+        )  # fmt: skip
+        draw.rectangle(
+            (left + 44, top + 130, left + 114, top + 136), fill=fade(RED, alpha)
+        )
+        for row, line in enumerate(lines):
+            draw.text(
+                (left + 44, top + 200 + row * 50), line, font=font("Light", 34),
+                fill=fade(BLACK, alpha), anchor="lm",
+            )  # fmt: skip
+    return frame
+
+
 # Putting it together
+
+
+def reading_report(parts: list, starts: list[float], total: float) -> list[dict]:
+    """Every subtitle with how long it is on screen and how fast it must be
+    read (characters per second); half a crossfade doesn't count."""
+    shown = []
+    for part, start in zip(parts, starts, strict=True):
+        found = part.captions()
+        for index, (begins, text, _) in enumerate(found):
+            ends = found[index + 1][0] if index + 1 < len(found) else part.duration
+            if index == 0 and start > 0:
+                begins = max(begins, CROSSFADE / 2)
+            if index + 1 == len(found) and start + part.duration < total - 1e-6:
+                ends = min(ends, part.duration - CROSSFADE / 2)
+            if text:
+                seconds = ends - begins
+                shown.append(
+                    {
+                        "at": round(start + begins, 2),
+                        "seconds": round(seconds, 2),
+                        "characters": len(text),
+                        "per_second": round(len(text) / seconds, 1),
+                        "text": text,
+                    }
+                )
+    return shown
 
 
 def main() -> None:
     preview = "--preview" in sys.argv
     target = WORK / "preview.mp4" if preview else MEDIA.parent / "promo.mp4"
-    parts = [Card("title", TITLE_SECONDS, title_card)]
-    parts += [Scene(name, seconds) for name, seconds in SCENES]
+    parts = [
+        Card("title", TITLE_SECONDS, title_card),
+        Card("who", WHO_SECONDS, who_card),
+    ]
+    for number, (name, title) in enumerate(SCENES, start=1):
+        parts.append(Scene(name, SPEED, f"{number} of {len(SCENES)}  ·  {title}"))
     parts += [
         Card(beat.name, beat.seconds, beat.draw, beat.caption)
         for beat in workflow.BEATS
@@ -454,6 +619,20 @@ def main() -> None:
     for part, start in zip(parts, starts, strict=True):
         speed = f", {part.speed:.2f}x" if isinstance(part, Scene) else ""
         print(f"  {start:5.1f}  {part.name} ({part.duration:.1f} s{speed})")
+
+    report = reading_report(parts, starts, total)
+    (WORK / "subtitles.json").write_text(
+        json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
+    print("Subtitles (start, seconds, characters per second):")
+    for line in report:
+        slow = line["seconds"] >= 2.5 and line["per_second"] <= 14
+        print(
+            f"  {line['at']:6.1f} {line['seconds']:5.1f} {line['per_second']:5.1f}"
+            f" {'  ' if slow else '!!'} {line['text']}"
+        )
+    if "--plan" in sys.argv:
+        return
 
     encoder = subprocess.Popen(
         [

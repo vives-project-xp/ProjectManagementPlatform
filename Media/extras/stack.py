@@ -78,6 +78,10 @@ def start_database() -> None:
                 "exec",
                 DB_CONTAINER,
                 "pg_isready",
+                # Over TCP: the server that sets a new container up only
+                # listens on its socket, and stops again.
+                "-h",
+                "127.0.0.1",
                 "-U",
                 "pmp",
                 "-d",

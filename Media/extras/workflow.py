@@ -696,76 +696,79 @@ def closing(t: float, length: float) -> Image.Image:
     return frame
 
 
+# Every beat's animation plays at this share of its drawn pace, so a
+# first-time viewer can follow what arrives; the finished picture then stays
+# for about three seconds.
+TEMPO = 0.92
+
+
 @dataclass(frozen=True)
 class Beat:
     name: str
     seconds: float
-    draw: Callable[[float, float], Image.Image]
+    picture: Callable[[float, float], Image.Image]
     # The subtitle: the step in plain words, for someone new to this workflow.
+    # One idea, short enough to read in the beat's time.
     caption: str
+
+    def draw(self, t: float, length: float) -> Image.Image:
+        return self.picture(t * TEMPO, length * TEMPO)
 
 
 BEATS = [
     Beat(
         "how-intro",
-        3.4,
+        5.0,
         intro,
-        "Every feature of the platform was built in the same seven steps",
+        "Every feature was built in the same seven steps",
     ),
     Beat(
         "how-discovery",
-        4.6,
+        5.8,
         discovery,
-        "Discovery: before any code, the AI questions the "
-        "team until every decision is made",
+        "Discovery: the AI questions the team until every decision is made",
     ),
     Beat(
         "how-spec",
-        4.8,
+        5.8,
         spec,
-        "Spec: the decisions become one GitHub issue: the "
-        "problem, the solution, the user stories",
+        "Spec: the decisions become one GitHub issue with user stories",
     ),
     Beat(
         "how-tickets",
-        4.8,
+        5.8,
         tickets,
-        "Tickets: the spec is cut into small tickets, "
-        "each one waiting for the one before",
+        "Tickets: the spec is cut into small tickets, done one after another",
     ),
     Beat(
         "how-implement",
-        5.0,
+        6.2,
         implement,
-        "Implement: one ticket at a time, and its tests "
-        "are written together with the code",
+        "Implement: one ticket at a time, with tests written alongside the code",
     ),
     Beat(
         "how-pull-request",
-        4.6,
+        5.8,
         pull_request,
-        "Pull request: the change is explained in plain words "
-        "and reviewed before it joins the rest",
+        "Pull request: the change is explained and reviewed before it is merged",
     ),
     Beat(
         "how-ci",
-        3.8,
+        5.8,
         ci,
-        "CI: GitHub checks the code style and runs every automated test on each change",
+        "CI: GitHub checks the code style and runs every automated test",
     ),
     Beat(
         "how-deploy",
-        4.0,
+        6.2,
         deploy,
-        "Deploy: once everything is green, the server "
-        "updates itself and tests its own backup",
+        "Deploy: when all is green, the server updates itself and tests its backup",
     ),
     Beat(
         "how-records",
-        4.2,
+        5.8,
         records,
-        "And what was decided stays written down: a "
-        "glossary, decision records, a changelog",
+        "What was decided stays written down: glossary, decisions, changelog",
     ),
-    Beat("how-closing", 5.0, closing, ""),
+    Beat("how-closing", 6.6, closing, ""),
 ]
