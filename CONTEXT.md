@@ -279,5 +279,5 @@ A short-lived public address (`/social/<random code>`) to one Medium of one Sche
 _Avoid_: Share link, public URL
 
 **TikTok alert**:
-What staff get when the Weekly slideshow needs them: ready for Review (after the Slideshow cut-off), and waiting in the TikTok inbox or on To post today. A red count on Review in the navigation, a banner on Today and a Browser notification, until someone has done the step; email instead when browser notifications can't work. Every Teacher and the Superuser, switched off per User on My account (on by default).
+What staff get when the Weekly slideshow needs them: ready for Review (after the Slideshow cut-off), and waiting in the TikTok inbox or on To post today. A red count on the menu item where the step is done (Post suggestions for Review, Scheduled posts for the TikTok inbox and To post today), a banner on Planning and a Browser notification (once per state), until someone has done the step. No email: browser notifications work on the site's certificate (checked in #148). Every Teacher and the Superuser, switched off per User on My account (on by default).
 _Avoid_: Reminder, Daily email (that is the planning's)

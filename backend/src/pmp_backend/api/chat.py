@@ -20,7 +20,7 @@ from pmp_backend.api.deps import CurrentUserDep, SessionDep, SettingsDep
 from pmp_backend.api.schemas import PersonOut, UserOut
 from pmp_backend.domain import ProjectStatus
 from pmp_backend.models import CHAT_REACTIONS, ChatFile, ChatMessage, User
-from pmp_backend.services import chat, users
+from pmp_backend.services import chat, slideshows, users
 
 router = APIRouter(prefix="/api", tags=["chat"])
 
@@ -499,12 +499,21 @@ class ChatNotificationOut(BaseModel):
     mentions_me: bool
 
 
+class TikTokAlertOut(BaseModel):
+    key: str
+    text: str
+    url: str
+
+
 class NotificationsOut(BaseModel):
     # The newest message id: the next call's `since`.
     latest: int
     # New messages of others in the User's own Chats after `since` (none on
     # the first call, without `since`, or with Chat notifications off).
     chat: list[ChatNotificationOut]
+    # The TikTok alerts right now (#151), on every call: they also give the
+    # badges and the banner.
+    tiktok: list[TikTokAlertOut]
 
 
 @router.get("/notifications")
@@ -518,6 +527,9 @@ def notifications(
     return NotificationsOut(
         latest=latest,
         chat=[ChatNotificationOut(**vars(item)) for item in found],
+        tiktok=[
+            TikTokAlertOut(**vars(item)) for item in slideshows.alerts(session, user)
+        ],
     )
 
 

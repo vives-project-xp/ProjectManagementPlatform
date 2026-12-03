@@ -35,7 +35,7 @@ from pmp_frontend.theme import frame
 
 def _notifications_card(user: api.CurrentUser) -> None:
     """Browser notifications (#148): allow them in this browser, and the
-    switch for Chat messages."""
+    switches for Chat messages and (staff) TikTok alerts (#151)."""
 
     async def allow() -> None:
         answer = await ui.run_javascript(
@@ -57,6 +57,18 @@ def _notifications_card(user: api.CurrentUser) -> None:
             else "No more notifications for chat messages."
         )
 
+    async def change_alerts(event) -> None:
+        try:
+            await api.set_notifications(token(), tiktok_alerts=event.value)
+        except api.ApiError as error:
+            ui.notify(error.message, type="negative")
+            return
+        ui.notify(
+            "You'll get TikTok alerts again."
+            if event.value
+            else "No more TikTok alerts."
+        )
+
     with ui.card().classes("w-full max-w-md").mark("notifications-card"):
         ui.label("Notifications").classes("text-h6")
         ui.label(
@@ -70,6 +82,15 @@ def _notifications_card(user: api.CurrentUser) -> None:
         ui.switch(
             "Chat notifications", value=user.chat_notifications, on_change=change
         ).mark("chat-notifications")
+        if user.role in ("superuser", "teacher"):
+            ui.label(
+                "TikTok alerts: when the Weekly slideshow needs you (Review, its "
+                "song in the TikTok app, To post today), also as a count in the "
+                "menu and a banner on Planning."
+            ).classes("text-caption")
+            ui.switch(
+                "TikTok alerts", value=user.tiktok_alerts, on_change=change_alerts
+            ).mark("tiktok-alerts")
 
 
 PERMISSION = {

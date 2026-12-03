@@ -697,3 +697,45 @@ def photos_zip(session: Session, media_dir, slideshow_id: int) -> tuple[str, byt
                 archive.write(path, _file_name(position, project.title))
     day = slideshow.closes_at.astimezone(BRUSSELS).strftime("%Y-%m-%d")
     return f"weekly-slideshow-{day}.zip", buffer.getvalue()
+
+
+# TikTok alerts (spec #145, #151): what staff still have to do for a Weekly
+# slideshow, per state, with the screen where they do it.
+REVIEW_ALERT = ("The Weekly slideshow is ready for Review.", "/post-suggestions")
+ALERTS = {
+    "waiting": REVIEW_ALERT,
+    "failed": REVIEW_ALERT,
+    "in_inbox": (
+        "The Weekly slideshow is waiting for its song in the TikTok app.",
+        "/scheduled-posts",
+    ),
+    "to_post_by_hand": (
+        "The Weekly slideshow is waiting on To post today.",
+        "/scheduled-posts",
+    ),
+}
+STAFF = {"superuser", "teacher"}
+
+
+@dataclass(frozen=True)
+class Alert:
+    # "<slideshow id>:<state>": a browser shows each one once.
+    key: str
+    text: str
+    url: str
+
+
+def alerts(session: Session, user: User) -> list[Alert]:
+    """The User's TikTok alerts: every Teacher and the Superuser, unless they
+    switched them off; each one ends once someone has done the step."""
+    if user.role not in STAFF or not user.tiktok_alerts:
+        return []
+    found = session.scalars(
+        select(WeeklySlideshow)
+        .where(WeeklySlideshow.state.in_(ALERTS))
+        .order_by(WeeklySlideshow.closes_at)
+    ).all()
+    return [
+        Alert(f"{slideshow.id}:{slideshow.state}", *ALERTS[slideshow.state])
+        for slideshow in found
+    ]

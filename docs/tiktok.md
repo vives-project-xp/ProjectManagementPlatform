@@ -74,3 +74,18 @@ Either way, **Posted** only works after ticking *"I listened to the song and pos
 
 **Verified URL prefix.** TikTok only downloads photos from a verified address. Once `PUBLIC_MEDIA_URL` is set, add the URL prefix `<PUBLIC_MEDIA_URL>/social/` in the developer portal (Content Posting API), and put the file name and content TikTok gives in `TIKTOK_VERIFICATION_FILE` and `TIKTOK_VERIFICATION_CONTENT`; the backend serves it at that prefix. Recreate the backend, then press Verify.
 
+## TikTok alerts (staff)
+
+When the Weekly slideshow needs someone, every Teacher and the Superuser get a **TikTok alert** (#151):
+
+| Slideshow state | Alert | Where it's done |
+|---|---|---|
+| `waiting`, `failed` | The Weekly slideshow is ready for Review. | Post suggestions |
+| `in_inbox` | The Weekly slideshow is waiting for its song in the TikTok app. | Scheduled posts |
+| `to_post_by_hand` | The Weekly slideshow is waiting on To post today. | Scheduled posts |
+
+- A red count on that menu item, and a **TikTok** banner on Planning with a link.
+- A browser notification, once per slideshow and state (remembered in the browser), checked every minute while a tab of the site is open.
+- It ends as soon as someone has done the step (the state changes).
+- Switched off per person on **My account → TikTok alerts** (on by default). Students and Clients never get them.
+- **No email fallback:** #148's check showed that browser notifications work on the site's certificate. If they're ever blocked, add one email per state change through the Daily email's SMTP.
