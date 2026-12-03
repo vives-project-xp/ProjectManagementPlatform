@@ -259,6 +259,31 @@ async def notifications(token: str, since: int | None) -> dict[str, Any]:
     return await _request("GET", f"/api/notifications{query}", token=token)
 
 
+async def push_key(token: str) -> dict[str, Any]:
+    """Web Push (#171): `public_key`, None when the server has no push."""
+    return await _request("GET", "/api/push/key", token=token)
+
+
+async def push_subscribe(token: str, subscription: dict[str, Any]) -> None:
+    """This browser (endpoint, p256dh, auth) gets the User's pushes."""
+    await _request("POST", "/api/push/subscriptions", token=token, json=subscription)
+
+
+async def push_unsubscribe(token: str, endpoint: str) -> None:
+    await _request(
+        "POST",
+        "/api/push/subscriptions/remove",
+        token=token,
+        json={"endpoint": endpoint},
+    )
+
+
+async def push_test(token: str) -> int:
+    """A test push to every browser of the User; how many went out."""
+    body = await _request("POST", "/api/push/test", token=token)
+    return body["sent"]
+
+
 async def set_notifications(token: str, **switches: bool) -> CurrentUser:
     """Switch chat_notifications and/or tiktok_alerts on or off."""
     body = await _request("PUT", "/api/me/notifications", token=token, json=switches)

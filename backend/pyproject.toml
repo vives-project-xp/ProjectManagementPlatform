@@ -16,6 +16,7 @@ dependencies = [
     "pydantic-settings>=2.6",
     "pyjwt[crypto]>=2.10",
     "python-multipart>=0.0.32",
+    "pywebpush>=2.0",
     "sqlalchemy>=2.0",
     "uvicorn[standard]>=0.32",
 ]
@@ -30,6 +31,8 @@ dev = [
 # On the VM: docker exec pmp-backend-1 pmp-break-glass (spec #160, #163).
 pmp-break-glass = "pmp_backend.commands:break_glass"
 pmp-vives-login-off = "pmp_backend.commands:vives_login_off"
+# Web Push keys for /opt/pmp/.env (#171).
+pmp-vapid-keys = "pmp_backend.commands:vapid_keys"
 
 [build-system]
 requires = ["hatchling"]
