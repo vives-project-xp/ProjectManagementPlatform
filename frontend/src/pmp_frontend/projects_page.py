@@ -29,7 +29,11 @@ from pmp_frontend.trello import trello_buttons, trello_card
 STAFF = {"superuser", "teacher"}
 # R19: the Project page, centered, in two columns of one card width each.
 PAGE_WIDTH = "max-w-[66rem]"
-COLUMN = "w-full xl:w-1/2 min-w-0 gap-4"
+# A grid, not flex: Quasar's `.flex` wraps, and two half columns plus the gap
+# are wider than the row, so they ended up under each other.
+COLUMNS_GRID = "w-full grid grid-cols-1 xl:grid-cols-2 gap-6 items-start"
+# Every card fills its column, so both columns are equally wide.
+COLUMN = "w-full min-w-0 gap-4 [&>.q-card]:max-w-none [&>.q-card]:w-full"
 
 COLUMNS = [
     {"name": "photo", "label": "", "field": "photo", "align": "left"},
@@ -257,11 +261,7 @@ def register() -> None:
                 with ui.row().classes("items-center gap-2 no-wrap"):
                     heading = ui.label(project["title"]).classes("text-h4")
                     await chat_icon(project_id)
-                with (
-                    ui.element("div")
-                    .classes("w-full flex flex-col xl:flex-row gap-6 items-start")
-                    .mark("project-columns")
-                ):
+                with ui.element("div").classes(COLUMNS_GRID).mark("project-columns"):
                     with ui.column().classes(COLUMN).mark("project-left"):
                         # Status, Open for choice, Archive/Restore and Delete
                         # together in one card (#81).
