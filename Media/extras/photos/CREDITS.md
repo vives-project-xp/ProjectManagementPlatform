@@ -3,7 +3,7 @@
 All from Wikimedia Commons, each released by its author under
 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (public
 domain dedication): free to copy, change and publish without asking.
-Downloaded by `media/fetch_photos.py`, which refuses any other licence,
+Downloaded by `Media/extras/fetch_photos.py`, which refuses any other licence,
 and scaled down to a short side of 1200 pixels.
 
 | File | Source on Commons | Licence |

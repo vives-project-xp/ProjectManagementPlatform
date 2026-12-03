@@ -1,11 +1,11 @@
 """Record the scenes of the promo video on the real site, running locally.
 
-    media/.venv/Scripts/python.exe media/record.py [--fake-llm]
+    Media/extras/.venv/Scripts/python.exe Media/extras/record.py [--fake-llm]
 
 Starts a PostgreSQL container, the backend and the frontend of its own (see
 stack.py), seeds the fictional demo set (seed.py), plays the storyboard in a
 headless Chromium and writes, per scene, the frames and a log to
-media/work/recording/. assemble.py turns those into media/promo.mp4.
+Media/extras/work/recording/. assemble.py turns those into Media/promo.mp4.
 
 --fake-llm uses the repo's testing.FakeLLM instead of the school's AI (for
 when the endpoint can't be reached); the suggestion text is then a stand-in.

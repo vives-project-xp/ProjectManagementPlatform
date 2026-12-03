@@ -14,7 +14,8 @@ from pathlib import Path
 import httpx
 
 MEDIA = Path(__file__).resolve().parent
-REPO = MEDIA.parent
+# Media/extras/ -> the repository.
+REPO = MEDIA.parent.parent
 WORK = MEDIA / "work"
 DATA = WORK / "data"
 
@@ -200,8 +201,8 @@ class Stack:
 
 
 if __name__ == "__main__":
-    # `python media/stack.py up` keeps the demo site running to look around;
-    # `python media/stack.py remove-db` removes the container when done.
+    # `python Media/extras/stack.py up` keeps the demo site running to look around;
+    # `python Media/extras/stack.py remove-db` removes the container when done.
     command = sys.argv[1] if len(sys.argv) > 1 else "up"
     if command == "remove-db":
         remove_database()

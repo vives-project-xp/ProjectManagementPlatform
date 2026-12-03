@@ -1,11 +1,11 @@
-"""Download the demo photos from Wikimedia Commons into media/photos/.
+"""Download the demo photos from Wikimedia Commons into Media/extras/photos/.
 
 Only files whose licence Commons reports as CC0 are accepted, so they are free
 to publish. The result is committed (with CREDITS.md); run this again only to
 replace them. To use the team's own photos instead, put JPGs with the same
-names in media/photos/ (short side at least 1080 pixels).
+names in Media/extras/photos/ (short side at least 1080 pixels).
 
-    media/.venv/Scripts/python.exe media/fetch_photos.py
+    Media/extras/.venv/Scripts/python.exe Media/extras/fetch_photos.py
 """
 
 import io
@@ -51,7 +51,8 @@ def main() -> None:
         "All from Wikimedia Commons, each released by its author under",
         "[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (public",
         "domain dedication): free to copy, change and publish without asking.",
-        "Downloaded by `media/fetch_photos.py`, which refuses any other licence,",
+        "Downloaded by `Media/extras/fetch_photos.py`, which refuses any other",
+        "licence,",
         f"and scaled down to a short side of {SHORT_SIDE} pixels.",
         "",
         "| File | Source on Commons | Licence |",

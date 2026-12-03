@@ -1,7 +1,7 @@
 """Count the numbers of the video's closing part from the repository itself
-and write them to media/stats.json (committed, so assembling needs no gh).
+and write them to Media/extras/stats.json (committed, so assembling needs no gh).
 
-    python media/stats.py
+    python Media/extras/stats.py
 
 Needs the gh CLI, logged in. Nothing is invented: specs and tickets are
 GitHub Issues (a spec's title starts with "Spec:"), pull requests are the
@@ -16,7 +16,7 @@ from datetime import date
 from pathlib import Path
 
 REPO = "vives-project-xp/ProjectManagementPlatform"
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 
 
 def gh(*arguments: str) -> list[dict]:
