@@ -114,9 +114,10 @@ def register() -> None:
             data, media_type = await api.project_photo(token(), project_id)
         except api.ApiError as error:
             return Response(status_code=error.status_code)
-        # The URL carries the photo's version, so the browser may keep it a while.
+        # Never kept by the browser: who may see it can change (removed from a
+        # Project), and every view must go through the backend's check (R34).
         return Response(
             data,
             media_type=media_type,
-            headers={"Cache-Control": "private, max-age=86400"},
+            headers={"Cache-Control": "no-store"},
         )

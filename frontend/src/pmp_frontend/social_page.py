@@ -522,11 +522,12 @@ def register() -> None:
             found = await api.weekly_medium(token(), medium_id)
         except api.ApiError as error:
             return Response(status_code=error.status_code)
-        # A medium never changes once uploaded, so the browser may keep it a while.
+        # Never kept by the browser: who may see it can change (removed from a
+        # Project), and every view must go through the backend's check (R34).
         return Response(
             found.content,
             media_type=found.headers["content-type"],
-            headers={"Cache-Control": "private, max-age=86400"},
+            headers={"Cache-Control": "no-store"},
         )
 
     @role_page("/social-media", "Social media", {"superuser"})

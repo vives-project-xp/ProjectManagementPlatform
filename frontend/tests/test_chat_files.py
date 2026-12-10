@@ -40,6 +40,8 @@ async def test_a_student_sends_a_photo_and_sees_its_thumbnail(user: User):
     response = await user.http_client.get(thumbnail.source)
     assert response.status_code == 200
     assert response.content == JPG
+    # Never kept by the browser: every view goes through the access check (R34).
+    assert response.headers["cache-control"] == "no-store"
     await eventually(lambda: not found(user, "chat-attachments"))
 
     # A click opens the photo full size.
