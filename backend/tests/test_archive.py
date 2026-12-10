@@ -37,9 +37,7 @@ def test_archiving_stores_makers_frees_students_and_sets_status(client: TestClie
     archived = response.json()
     assert archived["status"] == "archived"
     assert archived["members"] == []
-    assert archived["makers"] == [
-        {"name": "Lisa Peeters", "programme": "Electronics-ICT", "year": "2"}
-    ]
+    assert archived["makers"] == [{"name": "Lisa Peeters"}]
     # The freed Student can join another Project right away, without a move.
     other = create_project(client, superuser, "Greenhouse")
     assert add_member(client, superuser, other, lisa).status_code == 200

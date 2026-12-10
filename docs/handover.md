@@ -142,7 +142,7 @@ Built (spec #145): Also on TikTok videos, the Weekly slideshow through the TikTo
 
 ## 10. Logins and test data
 
-**Done (2026-11-27 / 2026-12-03).** VIVES login (Authentik) is switched on: people exist only in Authentik (Role from a group, a Student's Programme and Year from attributes), there's no password login and no Test login on the site, and Users are created at their first login. See [`authentik.md`](authentik.md). The team's test Users, test Projects and their data were deleted on 2026-12-03 (a backup from just before is in `/opt/pmp/backups`).
+**Done (2026-11-27 / 2026-12-03).** VIVES login (Authentik) is switched on: people exist only in Authentik (Role from a group; Programme and Year were dropped on 2026-12-10, #179), there's no password login and no Test login on the site, and Users are created at their first login. See [`authentik.md`](authentik.md). The team's test Users, test Projects and their data were deleted on 2026-12-03 (a backup from just before is in `/opt/pmp/backups`).
 
 - **Way in when Authentik fails:** `docker exec pmp-backend-1 pmp-break-glass` on the VM prints a one-time Superuser login link; `docker exec pmp-backend-1 pmp-vives-login-off` switches VIVES login off.
 - **Swapping the Authentik connection** (new client secret, other provider): the **VIVES login** screen can't change it while VIVES login is on. Use `AUTHENTIK_ISSUER_URL`, `AUTHENTIK_CLIENT_ID` and `AUTHENTIK_CLIENT_SECRET` in `.env` (they win over the screen), then recreate the backend and log in once to check.

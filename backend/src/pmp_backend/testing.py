@@ -57,14 +57,10 @@ def reset(database_url: str = TEST_DATABASE_URL) -> None:
     with engine.begin() as connection:
         connection.execute(
             text(
-                "TRUNCATE projects, users, programmes, top3_round, deadlines, "
+                "TRUNCATE projects, users, top3_round, deadlines, "
                 "social_settings, channel_tokens, vives_login_settings "
                 "RESTART IDENTITY CASCADE"
             )
-        )
-        # As migration 0004 leaves the list.
-        connection.execute(
-            text("INSERT INTO programmes (name) VALUES ('Electronics-ICT')")
         )
     engine.dispose()
 
@@ -622,8 +618,6 @@ class FakeAuthentik:
             "family_name": "Student",
             "name": "An Student",
             "groups": ["pmp-students"],
-            "programme": "Electronics-ICT",
-            "year": "2",
         } | extra
         return {key: value for key, value in found.items() if value is not None}
 

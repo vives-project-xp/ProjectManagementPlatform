@@ -138,9 +138,9 @@ def test_me_says_whether_the_password_must_change(client: TestClient):
 def test_other_endpoints_refuse_until_the_password_is_changed(client: TestClient):
     token = login(client, "teacher")
 
-    before = client.get("/api/programmes", headers=auth(token))
+    before = client.get("/api/teachers", headers=auth(token))
     change_password(client, "teacher", "a-brand-new-password")
-    after = client.get("/api/programmes", headers=auth(token))
+    after = client.get("/api/teachers", headers=auth(token))
 
     assert before.status_code == 403
     assert after.status_code == 200

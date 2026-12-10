@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 import pytest
 from fastapi.testclient import TestClient
 
-from pmp_backend.models import Programme, User, VivesLoginSettings
+from pmp_backend.models import User, VivesLoginSettings
 from pmp_backend.testing import FakeAuthentik
 from tests.conftest import add_member, auth, create_project, ready_to_work
 
@@ -21,8 +21,6 @@ def switch_on(client: TestClient) -> None:
                 group_teacher="pmp-teachers",
                 group_student="pmp-students",
                 group_client="pmp-clients",
-                programme_claim="programme",
-                year_claim="year",
                 enabled_at=datetime.now(UTC),
             )
         )
@@ -72,11 +70,7 @@ def test_the_first_login_creates_the_user_from_authentik(
     user = found["user"]
     assert (user["first_name"], user["last_name"]) == ("An", "Student")
     assert user["email"] == "an.student@student.vives.be"
-    assert (user["role"], user["programme"], user["year"]) == (
-        "student",
-        "Electronics-ICT",
-        "2",
-    )
+    assert user["role"] == "student"
     assert user["must_change_password"] is False
     me = client.get("/api/auth/me", headers=auth(found["access_token"]))
     assert me.status_code == 200
@@ -99,13 +93,11 @@ def test_later_logins_follow_authentik_by_sub(
         email="an.janssens@student.vives.be",
         given_name="Anna",
         family_name="Janssens",
-        year="3",
     )["user"]
 
     assert again["id"] == first["id"]
     assert (again["first_name"], again["last_name"]) == ("Anna", "Janssens")
     assert again["email"] == "an.janssens@student.vives.be"
-    assert again["year"] == "3"
 
 
 def test_an_existing_email_is_linked(client: TestClient, authentik: FakeAuthentik):
@@ -174,7 +166,6 @@ def test_each_role_group_gives_its_role(
     found = logged_in(client, authentik, groups=[group, "unrelated"])["user"]
 
     assert found["role"] == role
-    assert found["programme"] is None and found["year"] is None
 
 
 @pytest.mark.parametrize(
@@ -186,8 +177,6 @@ def test_each_role_group_gives_its_role(
             {"groups": ["pmp-students", "pmp-teachers"]},
             "more than one platform group in VIVES login (pmp-teachers, pmp-students)",
         ),
-        ({"programme": None}, "Your programme or year is missing"),
-        ({"year": "7"}, "Your programme or year is missing"),
         ({"email": None}, "Your VIVES login has no email"),
     ],
 )
@@ -213,22 +202,16 @@ def test_a_refusal_is_logged_with_the_reason(
     assert "A VIVES login was refused: You have no role on the platform" in caplog.text
 
 
-def test_a_new_programme_is_added_to_the_list(
+def test_a_student_needs_only_the_student_group(
     client: TestClient, authentik: FakeAuthentik
 ):
-    found = logged_in(client, authentik, programme="Chemistry", year="international")
+    # #179: Programme and Year are gone; attributes that still come are ignored.
+    without = logged_in(client, authentik)["user"]
+    with_old_attributes = logged_in(
+        client, authentik, sub="sub-2", email="b@vives.be", programme="X", year="7"
+    )["user"]
 
-    assert (found["user"]["programme"], found["user"]["year"]) == (
-        "Chemistry",
-        "International",
-    )
-    with client.app.state.sessionmaker() as session:
-        assert session.query(Programme).filter_by(name="Chemistry").count() == 1
-    # The same Programme in other capitals is the same one.
-    other = logged_in(
-        client, authentik, sub="sub-2", email="b@vives.be", programme="chemistry"
-    )
-    assert other["user"]["programme"] == "Chemistry"
+    assert without["role"] == with_old_attributes["role"] == "student"
 
 
 def test_a_role_change_is_applied_without_links(
@@ -239,7 +222,6 @@ def test_a_role_change_is_applied_without_links(
     found = logged_in(client, authentik, groups=["pmp-teachers"])["user"]
 
     assert found["role"] == "teacher"
-    assert found["programme"] is None and found["year"] is None
 
 
 def test_a_role_change_with_links_is_refused(

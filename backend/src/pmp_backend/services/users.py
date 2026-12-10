@@ -8,11 +8,11 @@ from sqlalchemy import Select, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from pmp_backend.domain import Role, Year
+from pmp_backend.domain import Role
 from pmp_backend.errors import Conflict, NotFound, Refused
 from pmp_backend.models import Project, ProjectClient, User
 from pmp_backend.security import generate_temporary_password, hash_password
-from pmp_backend.services import github, programmes
+from pmp_backend.services import github
 from pmp_backend.services.projects import (
     active_titles_owned_by,
     titles_made_by,
@@ -66,24 +66,12 @@ def list_users(
     return list(session.scalars(_users_query(role=role, active=active)))
 
 
-def list_students(
-    session: Session,
-    *,
-    without_project: bool = False,
-    programme: str | None = None,
-    year: Year | None = None,
-) -> list[User]:
+def list_students(session: Session, *, without_project: bool = False) -> list[User]:
     """Students, active or not, with the Project they are a Member of; optionally
-    only those without a Project yet, or of one Programme and/or Year."""
+    only those without a Project yet."""
     query = _users_query(role=Role.STUDENT)
     if without_project:
         query = query.where(User.project_id.is_(None))
-    if programme is not None:
-        query = query.where(
-            User.programme == programmes.existing_name(session, programme)
-        )
-    if year is not None:
-        query = query.where(User.year == year.value)
     return list(session.scalars(query))
 
 
@@ -92,14 +80,6 @@ def get_user(session: Session, user_id: int) -> User:
     if user is None:
         raise UserNotFoundError("This User does not exist.")
     return user
-
-
-def _check_student_fields(role: Role, programme: str | None, year: Year | None) -> None:
-    is_student = role is Role.STUDENT
-    if is_student and (programme is None or year is None):
-        raise UserError("A Student needs a Programme and a Year.")
-    if not is_student and (programme is not None or year is not None):
-        raise UserError("Only Students have a Programme and a Year.")
 
 
 MAX_ORGANISATION_LENGTH = 120
@@ -115,16 +95,6 @@ def _organisation(role: Role, organisation: str | None) -> str | None:
             f"The Organisation can be at most {MAX_ORGANISATION_LENGTH} characters."
         )
     return organisation
-
-
-def _student_programme(
-    session: Session, role: Role, programme: str | None, year: Year | None
-) -> str | None:
-    """Check the Student-only fields; the Programme as it is spelled in the list."""
-    _check_student_fields(role, programme, year)
-    if programme is None:
-        return None
-    return programmes.existing_name(session, programme, lock=True)
 
 
 def _check_email_free(session: Session, email: str, user_id: int | None) -> None:
@@ -151,12 +121,9 @@ def new_user(
     last_name: str,
     email: str,
     temporary_password: str,
-    programme: str | None = None,
-    year: Year | None = None,
     organisation: str | None = None,
 ) -> User:
     """An unsaved User who must replace `temporary_password` at their first login."""
-    _check_student_fields(role, programme, year)
     return User(
         first_name=first_name,
         last_name=last_name,
@@ -164,8 +131,6 @@ def new_user(
         password_hash=hash_password(temporary_password),
         role=role.value,
         must_change_password=True,
-        programme=programme,
-        year=year.value if year else None,
         organisation=_organisation(role, organisation),
     )
 
@@ -182,15 +147,12 @@ def create_user(
     first_name: str,
     last_name: str,
     email: str,
-    programme: str | None = None,
-    year: Year | None = None,
     organisation: str | None = None,
 ) -> tuple[User, str]:
     """Create a Teacher, Student or Client (the Superuser exists only as a
     starting account), with a generated Temporary password; the User and that
     password."""
     _check_creatable(role)
-    programme = _student_programme(session, role, programme, year)
     password = generate_temporary_password()
     user = new_user(
         role=role,
@@ -198,8 +160,6 @@ def create_user(
         last_name=last_name,
         email=email,
         temporary_password=password,
-        programme=programme,
-        year=year,
         organisation=organisation,
     )
     _check_email_free(session, user.email, None)
@@ -215,21 +175,16 @@ def update_user(
     first_name: str,
     last_name: str,
     email: str,
-    programme: str | None = None,
-    year: Year | None = None,
     organisation: str | None = None,
 ) -> User:
     """Correct a User's details; the Role never changes after creation."""
     user = get_user(session, user_id)
-    programme = _student_programme(session, Role(user.role), programme, year)
     organisation = _organisation(Role(user.role), organisation)
     email = normalize_email(email)
     _check_email_free(session, email, user.id)
     user.first_name = first_name
     user.last_name = last_name
     user.email = email
-    user.programme = programme
-    user.year = year.value if year else None
     user.organisation = organisation
     _commit(session, email)
     return user
@@ -408,16 +363,13 @@ def import_users(
     content: bytes,
     *,
     role: Role,
-    programme: str | None = None,
-    year: Year | None = None,
     organisation: str | None = None,
 ) -> tuple[list[ImportedUser], list[SkippedLine]]:
     """Create a User for every valid `Firstname,Lastname,email` line, each with
     its own generated Temporary password; the other lines are skipped with the
-    reason. Role, Programme, Year and a Client's Organisation are the same for
+    reason. Role and a Client's Organisation are the same for
     the whole file."""
     _check_creatable(role)
-    programme = _student_programme(session, role, programme, year)
     organisation = _organisation(role, organisation)
     created: list[ImportedUser] = []
     skipped: list[SkippedLine] = []
@@ -441,8 +393,6 @@ def import_users(
             last_name=last_name,
             email=email,
             temporary_password=password,
-            programme=programme,
-            year=year,
             organisation=organisation,
         )
         seen.add(user.email)

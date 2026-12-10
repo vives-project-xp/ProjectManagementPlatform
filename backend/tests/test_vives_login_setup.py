@@ -44,8 +44,6 @@ def save(client, staff, **change):
         "client_id": FakeAuthentik.CLIENT_ID,
         "client_secret": FakeAuthentik.CLIENT_SECRET,
         "groups": GROUPS,
-        "programme_claim": "programme",
-        "year_claim": "year",
     } | change
     return client.put("/api/vives-login", json=body, headers=staff)
 
@@ -80,7 +78,6 @@ def test_the_screen_shows_what_to_copy_and_the_defaults(on_screen: TestClient):
     assert found["redirect_uri"] == "https://10.20.10.33/auth/callback"
     assert found["scope"] == "openid email profile"
     assert found["groups"] == GROUPS
-    assert (found["programme_claim"], found["year_claim"]) == ("programme", "year")
     assert found["from_environment"] is False
     assert found["secret_set"] is False and found["enabled_at"] is None
 
@@ -105,7 +102,6 @@ def test_saving_keeps_the_secret_hidden(on_screen: TestClient):
         ({"groups": GROUPS | {"client": " "}}, "Give a group name for every Role."),
         ({"groups": GROUPS | {"client": "pmp-teachers"}}, "its own group"),
         ({"issuer_url": "http://auth.example.org/"}, "starts with https://"),
-        ({"year_claim": ""}, "attributes"),
     ],
 )
 def test_wrong_settings_are_refused(on_screen: TestClient, change: dict, message: str):
@@ -149,8 +145,6 @@ def test_a_setup_test_reports_and_creates_nobody(
         "email": "an.student@student.vives.be",
         "name": "An Student",
         "groups": ["pmp-students"],
-        "programme": "Electronics-ICT",
-        "year": "2",
         "role": "student",
         "refusal": None,
     }

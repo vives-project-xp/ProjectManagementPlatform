@@ -184,8 +184,8 @@ async def break_glass(code: str) -> tuple[str, CurrentUser]:
 
 async def vives_login_screen(token: str) -> dict[str, Any]:
     """The VIVES login screen (#162, Superuser): redirect_uri, scope,
-    from_environment, issuer_url, client_id, secret_set, groups, programme_claim,
-    year_claim, tested_at, tested_role, test_is_current, enabled_at, enabled_by."""
+    from_environment, issuer_url, client_id, secret_set, groups, tested_at,
+    tested_role, test_is_current, enabled_at, enabled_by."""
     return await _request("GET", "/api/vives-login", token=token)
 
 
@@ -206,8 +206,8 @@ async def vives_login_test_start(token: str) -> dict[str, Any]:
 async def vives_login_setup_test(
     token: str, code: str, code_verifier: str, nonce: str
 ) -> dict[str, Any]:
-    """What a Setup test received: email, name, groups, programme, year, and
-    the role it gives or the refusal."""
+    """What a Setup test received: email, name, groups, and the role it gives
+    or the refusal."""
     return await _request(
         "POST",
         "/api/vives-login/setup-test",
@@ -315,31 +315,6 @@ async def logout(token: str) -> None:
     await _request("POST", "/api/auth/logout", token=token)
 
 
-async def list_programmes(token: str) -> list[dict[str, Any]]:
-    """The Programme list (id and name), sorted by name."""
-    return await _request("GET", "/api/programmes", token=token)
-
-
-async def programmes(token: str) -> list[str]:
-    """The Programme names, to pick from in forms and filters."""
-    return [programme["name"] for programme in await list_programmes(token)]
-
-
-async def add_programme(token: str, name: str) -> dict[str, Any]:
-    return await _request("POST", "/api/programmes", token=token, json={"name": name})
-
-
-async def rename_programme(token: str, programme_id: int, name: str) -> dict[str, Any]:
-    """Also renames the Programme for every User who has it."""
-    return await _request(
-        "PUT", f"/api/programmes/{programme_id}", token=token, json={"name": name}
-    )
-
-
-async def remove_programme(token: str, programme_id: int) -> None:
-    await _request("DELETE", f"/api/programmes/{programme_id}", token=token)
-
-
 async def list_users(
     token: str, *, role: str | None = None, active: bool | None = None
 ) -> list[dict[str, Any]]:
@@ -359,8 +334,7 @@ async def get_user(token: str, user_id: int) -> dict[str, Any]:
 async def update_user(
     token: str, user_id: int, fields: dict[str, Any]
 ) -> dict[str, Any]:
-    """`fields`: first_name, last_name, email, programme, year, organisation
-    (never the Role)."""
+    """`fields`: first_name, last_name, email, organisation (never the Role)."""
     return await _request("PUT", f"/api/users/{user_id}", token=token, json=fields)
 
 
@@ -388,17 +362,11 @@ async def import_users(
     content: bytes,
     *,
     role: str,
-    programme: str | None = None,
-    year: str | None = None,
     organisation: str | None = None,
 ) -> dict[str, Any]:
     """Import a `Firstname,Lastname,email` CSV file: `created` (each with its
     temporary_password) and `skipped` (line, email, reason)."""
     form = {"role": role}
-    if programme:
-        form["programme"] = programme
-    if year:
-        form["year"] = year
     if organisation:
         form["organisation"] = organisation
     return await _request(
@@ -426,21 +394,10 @@ MOVE_CONFIRMATION_NEEDED = "move_confirmation_needed"
 
 
 async def students(
-    token: str,
-    *,
-    without_project: bool = False,
-    programme: str | None = None,
-    year: str | None = None,
+    token: str, *, without_project: bool = False
 ) -> list[dict[str, Any]]:
-    """Students with their Project (or None), optionally filtered."""
-    params: dict[str, str] = {}
-    if without_project:
-        params["without_project"] = "true"
-    if programme:
-        params["programme"] = programme
-    if year:
-        params["year"] = year
-    query = f"?{urlencode(params)}" if params else ""
+    """Students with their Project (or None), optionally only those without."""
+    query = "?without_project=true" if without_project else ""
     return await _request("GET", f"/api/students{query}", token=token)
 
 
@@ -527,20 +484,11 @@ async def submit_top3(token: str, project_ids: list[int]) -> dict[str, Any]:
 async def top3_overview(
     token: str,
     *,
-    programme: str | None = None,
-    year: str | None = None,
     without_top3: bool = False,
 ) -> dict[str, Any]:
     """Every active Student with their Top 3 (`students`), and per open Project
     how often it was chosen 1st, 2nd and 3rd (`summary`)."""
-    params: dict[str, str] = {}
-    if programme:
-        params["programme"] = programme
-    if year:
-        params["year"] = year
-    if without_top3:
-        params["without_top3"] = "true"
-    query = f"?{urlencode(params)}" if params else ""
+    query = "?without_top3=true" if without_top3 else ""
     return await _request("GET", f"/api/top3/overview{query}", token=token)
 
 

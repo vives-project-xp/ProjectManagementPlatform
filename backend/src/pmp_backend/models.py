@@ -42,11 +42,6 @@ class User(Base):
         ),
         # Emails are stored lower-cased so uniqueness is case-insensitive.
         CheckConstraint("email = lower(email)", name="ck_users_email_lowercase"),
-        # Programme and Year belong to Students only, and every Student has both.
-        CheckConstraint(
-            "(role = 'student') = (programme IS NOT NULL AND year IS NOT NULL)",
-            name="ck_users_student_fields",
-        ),
         # Only Students are Members (the single column already means: at most
         # one Project per Student).
         CheckConstraint(
@@ -80,8 +75,6 @@ class User(Base):
     role: Mapped[str] = mapped_column(String(20))
     is_active: Mapped[bool] = mapped_column(default=True)
     must_change_password: Mapped[bool] = mapped_column(default=True)
-    programme: Mapped[str | None] = mapped_column(String(100))
-    year: Mapped[str | None] = mapped_column(String(20))
     # A Client's company or institution, optional (spec #132).
     organisation: Mapped[str | None] = mapped_column(String(120))
     # The Project this Student is a Member of (Students only; see #9).
@@ -109,18 +102,6 @@ class User(Base):
         return self.full_name
 
 
-class Programme(Base):
-    """A study programme in the list the Superuser manages (ADR 0004)."""
-
-    __tablename__ = "programmes"
-    __table_args__ = (
-        Index("uq_programmes_name_lower", func.lower(text("name")), unique=True),
-    )
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    name: Mapped[str] = mapped_column(String(100))
-
-
 class Project(Base):
     __tablename__ = "projects"
     __table_args__ = (
@@ -142,7 +123,8 @@ class Project(Base):
     status: Mapped[str] = mapped_column(String(20), default=ProjectStatus.ACTIVE.value)
     # When it was archived (null while Active): its Chat is deleted 6 months later.
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    # Snapshot of the Members at archive time (name, Programme, Year); see #10.
+    # Snapshot of the Members' names at archive time; see #10. Snapshots from
+    # before #179 still hold a Programme and Year, which nothing shows.
     makers: Mapped[list[dict]] = mapped_column(
         JSONB, default=list, server_default=text("'[]'::jsonb")
     )
@@ -872,8 +854,6 @@ class VivesLoginSettings(Base):
     group_teacher: Mapped[str] = mapped_column(String(100))
     group_student: Mapped[str] = mapped_column(String(100))
     group_client: Mapped[str] = mapped_column(String(100))
-    programme_claim: Mapped[str] = mapped_column(String(100))
-    year_claim: Mapped[str] = mapped_column(String(100))
     # The last Setup test: when, by whom, the Role it gave (null when it was
     # refused) and a fingerprint of the settings it was done with.
     tested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

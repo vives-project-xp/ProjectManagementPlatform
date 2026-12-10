@@ -23,8 +23,6 @@ class ProjectRefOut(BaseModel):
 class StudentOut(PersonOut):
     """A Student with the Project they are a Member of, if any."""
 
-    programme: str | None
-    year: str | None
     is_active: bool
     project: ProjectRefOut | None
 
@@ -33,8 +31,6 @@ class StudentOut(PersonOut):
         project = user.project
         return cls(
             **PersonOut.of(user).model_dump(),
-            programme=user.programme,
-            year=user.year,
             is_active=user.is_active,
             project=ProjectRefOut(id=project.id, title=project.title)
             if project
@@ -52,8 +48,6 @@ class UserOut(BaseModel):
     role: str
     is_active: bool
     must_change_password: bool
-    programme: str | None
-    year: str | None
     # A Client's company or institution (spec #132); null for other Roles.
     organisation: str | None
     github_username: str | None

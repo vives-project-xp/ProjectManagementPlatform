@@ -23,8 +23,6 @@ def switch_on(backend) -> None:
                 group_teacher="pmp-teachers",
                 group_student="pmp-students",
                 group_client="pmp-clients",
-                programme_claim="programme",
-                year_claim="year",
                 enabled_at=datetime.now(UTC),
             )
         )

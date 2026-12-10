@@ -6,7 +6,6 @@ When it's done, everyone logs in with **Log in with VIVES**. People exist only i
 
 - Their platform account appears at their first login.
 - Their Role comes from an Authentik group.
-- A Student's Programme and Year come from two attributes.
 
 Once you **switch it on**, the site has no password login and no Test login any more (ADR 0011). The way in when Authentik fails is a one-time link made on the server (step 6).
 
@@ -29,39 +28,15 @@ Once you **switch it on**, the site has no password login and no Test login any 
 | Client ID / Client Secret | keep the generated values; you paste them on the platform in step 4 |
 | Redirect URIs | **Strict**: the redirect URI shown on the platform's **VIVES login** screen, today `https://10.20.10.33/auth/callback` |
 | Signing Key | a certificate, e.g. `authentik Self-signed Certificate`. Without one the tokens can't be checked |
-| Advanced → Scopes | `openid`, `email`, `profile` (the default *authentik default OAuth Mapping* ones), plus the mapping from step 2 |
+| Advanced → Scopes | `openid`, `email`, `profile` (the default *authentik default OAuth Mapping* ones) |
 | Advanced → Subject mode | the default is fine |
 | Advanced → Include claims in id_token | **on** |
 
 The `profile` scope already puts the user's **groups** in the token.
 
-## 2. Programme and Year (property mapping)
+## 2. Extra claims (optional)
 
-Students need their Programme and Year on the platform: the Top 3, the Members overview and "Made by" use them.
-
-1. **Customization → Property Mappings → Create → Scope Mapping**:
-   - Name: `PMP: programme and year`
-   - Scope name: `profile`
-   - Expression:
-
-     ```python
-     return {
-         "programme": request.user.attributes.get("programme", ""),
-         "year": str(request.user.attributes.get("year", "")),
-     }
-     ```
-2. Add this mapping to the provider's scopes from step 1.
-3. Give every **student** these attributes: **Directory → Users → (student) → Edit → Attributes**:
-
-   ```yaml
-   programme: Electronics-ICT
-   year: "2"
-   ```
-
-   - **Year** is `1`, `2`, `3` or `International`.
-   - **Programme** is the study programme's name. A name the platform doesn't know yet is added to its Programme list automatically.
-
-The attribute names can be changed on the platform's VIVES login screen if VIVES already uses others.
+Nothing besides the groups is needed. Programme and Year were removed from the platform on 2026-12-10 (#179): a `PMP: programme and year` scope mapping and `programme`/`year` attributes on students can be removed, or left; the platform ignores them.
 
 ### Verified email (optional)
 
@@ -121,7 +96,7 @@ Log in on the platform as a Superuser and open **VIVES login** in the menu:
 
 ## 5. Setup test and Switch on
 
-1. Click **Test login**, log in with **your own** VIVES account and come back. The screen shows what Authentik sent (email, name, groups, programme, year) and the **Role** that gives. Nobody is created.
+1. Click **Test login**, log in with **your own** VIVES account and come back. The screen shows what Authentik sent (email, name, groups) and the **Role** that gives. Nobody is created.
 2. It must say **superuser**. If it doesn't:
    - put yourself in `pmp-superusers`;
    - check that the *Include claims in id_token* setting is on;
@@ -135,7 +110,7 @@ From now on:
 
 - the login page shows only **Log in with VIVES**;
 - password logins, the Test login, creating or importing Users and resetting passwords are gone;
-- name, email, Role, Programme and Year follow Authentik at every login.
+- name, email and Role follow Authentik at every login.
 
 ## 6. The way in when Authentik fails (server)
 

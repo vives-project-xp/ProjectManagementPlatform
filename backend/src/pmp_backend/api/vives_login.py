@@ -27,8 +27,6 @@ class ScreenOut(BaseModel):
     secret_set: bool
     # Role -> Authentik group.
     groups: dict[str, str]
-    programme_claim: str
-    year_claim: str
     tested_at: datetime | None
     # The Role the last Setup test gave (null when it was refused).
     tested_role: str | None
@@ -57,8 +55,6 @@ class ScreenIn(BaseModel):
     # Empty or left out: the stored secret stays.
     client_secret: Annotated[str, StringConstraints(max_length=2000)] | None = None
     groups: dict[str, Name]
-    programme_claim: Name
-    year_claim: Name
 
 
 @router.put("")
@@ -72,8 +68,6 @@ def save_screen(
         client_id=body.client_id,
         client_secret=body.client_secret,
         groups=body.groups,
-        programme_claim=body.programme_claim,
-        year_claim=body.year_claim,
     )
     return _screen(session, settings)
 
@@ -125,8 +119,6 @@ class TestOut(BaseModel):
     email: str | None
     name: str | None
     groups: list[str]
-    programme: str | None
-    year: str | None
     # The Role this login would get, or why it would be refused.
     role: str | None
     refusal: str | None

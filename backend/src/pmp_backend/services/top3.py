@@ -8,7 +8,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from pmp_backend.domain import ProjectStatus, Role, Year
+from pmp_backend.domain import ProjectStatus, Role
 from pmp_backend.errors import Conflict, NotFound, Refused
 from pmp_backend.models import Project, Top3Choice, Top3Round, User
 from pmp_backend.services import users
@@ -243,18 +243,10 @@ class ProjectSummary:
     third: int
 
 
-def overview(
-    session: Session,
-    *,
-    programme: str | None = None,
-    year: Year | None = None,
-    without_top3: bool = False,
-) -> list[StudentTop3]:
+def overview(session: Session, *, without_top3: bool = False) -> list[StudentTop3]:
     """Every active Student, by name, with their Top 3 (or None)."""
     students = [
-        student
-        for student in users.list_students(session, programme=programme, year=year)
-        if student.is_active
+        student for student in users.list_students(session) if student.is_active
     ]
     top3s = _top3s(session, [student.id for student in students])
     rows = [StudentTop3(student, top3s.get(student.id)) for student in students]

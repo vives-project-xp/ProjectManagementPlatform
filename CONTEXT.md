@@ -7,7 +7,7 @@ A web application for VIVES Project Experience in which staff set up and follow 
 ### People
 
 **User**:
-Anyone with a login on the platform. Every User has exactly one Role. Once VIVES login is on, people exist only in Authentik: the platform's User appears automatically at their first login, and their name, email, Role (and a Student's Programme and Year) follow Authentik at every login.
+Anyone with a login on the platform. Every User has exactly one Role. Once VIVES login is on, people exist only in Authentik: the platform's User appears automatically at their first login, and their name, email and Role follow Authentik at every login.
 _Avoid_: Account, member (for people without a Project)
 
 **Role**:
@@ -27,7 +27,7 @@ One of the four Authentik groups that give a Role: `pmp-superusers`, `pmp-teache
 _Avoid_: Authentik role, permission group
 
 **Setup test**:
-The Superuser's trial login on the VIVES login screen before switching it on: it shows what Authentik sent (email, name, groups, Programme, Year) and the Role it gives; switching on needs one that gave the Superuser Role, so nobody locks themselves out.
+The Superuser's trial login on the VIVES login screen before switching it on: it shows what Authentik sent (email, name, groups) and the Role it gives; switching on needs one that gave the Superuser Role, so nobody locks themselves out.
 _Avoid_: Test login (the password-less login for testing, DEV_LOGIN; removed on 2026-12-03)
 
 **Break-glass link**:
@@ -39,7 +39,7 @@ A VIVES staff member who creates and manages Projects.
 _Avoid_: Coach, docent, lecturer
 
 **Student**:
-A User who can work in a Project, described by their Programme and Year.
+A User who can work in a Project. The platform keeps no Programme or Year for them (dropped 2026-12-10, #179).
 _Avoid_: Pupil, participant
 
 **Client**:
@@ -185,16 +185,8 @@ A Windows/Mac notification the platform shows through the browser after a one-ti
 _Avoid_: Push notification, notification (alone)
 
 **Makers**:
-The permanent record of the Students (name, Programme, Year) who were Members of a Project when it was archived. Nobody is ever removed from it: archiving a restored Project again only adds the new Members (a Student already listed is not added twice). Shown as "Made by".
+The permanent record of the Students (by name) who were Members of a Project when it was archived. Nobody is ever removed from it: archiving a restored Project again only adds the new Members (a Student already listed is not added twice). Shown as "Made by".
 _Avoid_: History, former members, credits
-
-**Programme**:
-The VIVES study programme a Student is enrolled in, picked from the list the Superuser manages. Renaming a Programme renames it for every User, but not in Makers; a Programme can only be removed while no User has it.
-_Avoid_: Course, study course, opleiding
-
-**Year**:
-Where a Student stands in their Programme: 1, 2, 3, or International for exchange students who belong to no year.
-_Avoid_: Level, grade
 
 ### Social media
 
