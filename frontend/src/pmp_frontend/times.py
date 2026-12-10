@@ -26,6 +26,14 @@ def iso_date(text: str) -> str | None:
     return None
 
 
+def clock_time(text: str) -> str | None:
+    """A 24-hour time typed as hh:mm (R30), or None if unreadable."""
+    try:
+        return datetime.strptime(text.strip(), "%H:%M").strftime("%H:%M")
+    except ValueError:
+        return None
+
+
 def moment_from(date_text: str, time_text: str) -> str | None:
     """The ISO moment for a date (dd/mm/yyyy) and time in Belgian time, or
     None if unreadable."""
