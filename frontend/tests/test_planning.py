@@ -65,12 +65,13 @@ async def test_a_deadline_for_all_projects_shows_on_the_planning_screen(user: Us
     await user.should_see(
         "The deadline Final presentation was added for all Projects.", retries=30
     )
-    await user.should_see(marker="today-banner", retries=30)
-    banner = user.find(marker="today-banner").elements.pop()
-    texts = [
-        child.text for child in banner.descendants() if isinstance(child, ui.label)
-    ]
-    assert "23:59 · Final presentation (All Projects)" in texts
+    # Today's day card, in red at the top.
+    await user.should_see(marker="today-card", retries=30)
+    card = user.find(marker="today-card").elements.pop()
+    texts = [child.text for child in card.descendants() if isinstance(child, ui.label)]
+    assert {"Today", "23:59", "Deadline", "Final presentation", "All Projects"} <= set(
+        texts
+    )
     # And on the Project's page, read-only there.
     await user.open("/projects/1")
     await user.should_see(marker="planning-card", retries=30)

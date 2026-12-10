@@ -117,7 +117,7 @@ Full details are in [`instagram.md`](instagram.md). In short:
    - `INSTAGRAM_REFRESH_URL=` (empty: this token never expires)
    - `PUBLIC_MEDIA_URL=https://<hostname>` (for photo posts; section 2)
 4. To post for real (not only for app roles), the app needs Meta's **App Review** for `instagram_business_basic` / `instagram_content_publish` and a **verified business portfolio**.
-5. **Note (2026-12-03):** Meta answers the team app's token with "API access blocked", so publishing on Instagram doesn't work right now. A VIVES-owned app replaces it anyway; check its App Dashboard for alerts.
+5. **Note (2026-12-03):** Meta blocked the team app for a while ("suspicious activity"); after that was solved, the platform published a real photo post itself the same day. A VIVES-owned app replaces it anyway; check its App Dashboard for alerts.
 6. **Clean up:**
    - remove the test Reel on `@vivesbruggepx6` (still there; the API can't delete it, do it in the Instagram app);
    - in the team's portfolio, remove the team's people, or **transfer the app**: add VIVES admins to the app (App roles) and the portfolio, then remove the students;

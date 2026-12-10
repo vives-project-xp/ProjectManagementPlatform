@@ -16,6 +16,20 @@ Numbers like #24 are GitHub issues or pull requests on [vives-project-xp/Project
 
 Newest first. Each request has the same four parts: **Before**, **Asked**, **Changed**, **Where**.
 
+### R21. Planning screen: a card per day (2026-12-10)
+
+**Before.** The Planning screen was a plain list: a grey Today banner, then per day a heading and lines like "03/12/2026 14:00–14:30 · Meeting" with the Project, place and note under it in small grey text.
+
+**Asked.** *"kan je de planning op de site mooier maken? maak 4 voorbeelden"*; of the four mock-ups (timeline, day cards, week view, overview with filters) the team chose **B, day cards**.
+
+**Changed.**
+- Every day is a card with a calendar sheet on the left (weekday, day, month); today's sheet is red and comes first, so the separate Today banner left this screen (it stays on the Project page and My project).
+- Each item shows its time, a **Meeting** (black) or **Deadline** (red) tag, the title, the place with a pin, and the Project (or "All Projects") as a light-blue chip; edit and delete stay on the right for deadlines for all Projects.
+- Earlier days are folded under "Earlier (n)", greyed, newest first.
+- "Only my Projects" is a switch; "New deadline for all Projects" is the red main button. No weekly meetings shows a line instead of an empty table.
+
+**Where.** `frontend/src/pmp_frontend/planning.py` (`_day_cards`, `_day_card`, `_card_row`, `_date_block`, `_tag`); `tests/test_planning.py`.
+
 ### R20. No Programme and Year any more (2026-12-10)
 
 **Before.** Every Student had a Programme (from a list the Superuser managed) and a Year (1, 2, 3 or International). VIVES login read both from Authentik attributes and refused a Student without them ("Your programme or year is missing"), so Students whose Authentik account had no such attributes couldn't log in.
@@ -328,7 +342,8 @@ Newest first. "Live" means deployed to the VIVES VM by the Deploy workflow. "Mig
 
 | | What | Issue | PR |
 |---|---|---|---|
-| Changed | **R20, Programme and Year removed:** no Programmes screen, no Programme/Year fields, filters or columns, "Made by" lists names only; VIVES login needs only the Role group, so Students without `programme`/`year` attributes in Authentik can log in; migration `0038` | #179 | |
+| Changed | **R20, Programme and Year removed:** no Programmes screen, no Programme/Year fields, filters or columns, "Made by" lists names only; VIVES login needs only the Role group, so Students without `programme`/`year` attributes in Authentik can log in; migration `0038` | #179 | #180 |
+| Changed | **R21, Planning screen in day cards:** a calendar sheet per day (today in red), Meeting/Deadline tags, place and Project chips, earlier days folded away | | |
 
 ### 2026-12-03
 

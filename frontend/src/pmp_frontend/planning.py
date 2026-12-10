@@ -462,6 +462,106 @@ async def my_planning_card(load: Callable[[], Awaitable[dict]] | None = None) ->
         _item_lists(planning["items"], lambda item: _item_row(item, show_project=False))
 
 
+# The Planning screen's day cards (R21): a calendar sheet per day (today in
+# red), then each item with its time, a Meeting/Deadline tag, place and Project.
+
+
+def _tag(item: Item) -> None:
+    deadline = item["kind"] == "deadline"
+    ui.label("Deadline" if deadline else "Meeting").classes(
+        "text-[10px] font-semibold uppercase tracking-wider px-2 py-[1px] rounded "
+        + ("bg-[#e00020] text-white" if deadline else "bg-[#1e1e1e] text-white")
+    ).mark(f"tag-{item['kind']}")
+
+
+def _date_block(item: Item) -> None:
+    moment = local(item["starts_at"])
+    today = item["when"] == "today"
+    with ui.column().classes(
+        "items-center justify-center gap-0 w-24 shrink-0 py-3 "
+        + ("bg-[#e00020] text-white" if today else "border-r border-[#eeeeee]")
+    ):
+        ui.label("Today" if today else moment.strftime("%a")).classes(
+            "text-xs uppercase tracking-wider" + ("" if today else " text-grey-7")
+        )
+        ui.label(moment.strftime("%d")).classes("text-3xl font-semibold leading-tight")
+        ui.label(moment.strftime("%b")).classes(
+            "text-xs" + ("" if today else " text-grey-7")
+        )
+
+
+def _card_row(
+    item: Item,
+    *,
+    first: bool,
+    change: Callable[[Item], Awaitable[None]] | None,
+    delete: Callable[[Item], Awaitable[None]] | None,
+) -> None:
+    with ui.row().classes(
+        "w-full no-wrap items-start gap-4 px-4 py-3"
+        + ("" if first else " border-t border-[#f0efe9]")
+    ):
+        ui.label(_hours(item)).classes("font-semibold w-28 shrink-0")
+        with ui.column().classes("gap-1 grow min-w-0"):
+            with ui.row().classes("items-center gap-2"):
+                _tag(item)
+                # A meeting without a title of its own needs only the tag.
+                if item["title"] != "Meeting":
+                    ui.label(item["title"]).classes("font-medium")
+            with ui.row().classes("items-center gap-2"):
+                if item["place"]:
+                    with ui.row().classes("items-center gap-1 no-wrap"):
+                        ui.icon("place", color="primary", size="xs")
+                        _place(item["place"])
+                ui.label(_for_whom(item)).classes(
+                    "text-xs px-2 py-[1px] rounded-full bg-[#e3f1f7]"
+                )
+            if item["details"]:
+                ui.label(item["details"]).classes("text-caption")
+        if change:
+            ui.button(icon="edit", on_click=lambda: change(item)).props(
+                "flat dense color=dark"
+            ).mark(f"edit-{item['kind']}")
+        if delete:
+            ui.button(icon="delete", on_click=lambda: delete(item)).props(
+                "flat dense color=dark"
+            ).mark(f"delete-{item['kind']}")
+
+
+def _day_card(
+    on_day: list[Item],
+    actions: Callable[[Item], tuple[Callable | None, Callable | None]],
+) -> None:
+    first = on_day[0]
+    card = ui.card().tight().classes("w-full overflow-hidden")
+    if first["when"] == "today":
+        card.mark("today-card")
+    elif first["when"] == "earlier":
+        card.classes("opacity-60")
+    with card, ui.row().classes("w-full no-wrap gap-0 items-stretch"):
+        _date_block(first)
+        with ui.column().classes("grow gap-0 min-w-0"):
+            for index, item in enumerate(on_day):
+                change, delete = actions(item)
+                _card_row(item, first=index == 0, change=change, delete=delete)
+
+
+def _day_cards(items: list[Item], actions) -> None:
+    """Upcoming days (today first) as cards; the earlier ones folded away,
+    newest first."""
+    coming = [item for item in items if item["when"] != "earlier"]
+    earlier = [item for item in items if item["when"] == "earlier"]
+    if not coming:
+        ui.label("Nothing coming up.")
+    for _, on_day in groupby(coming, key=_day):
+        _day_card(list(on_day), actions)
+    if earlier:
+        with ui.expansion(f"Earlier ({len(earlier)})").classes("w-full text-grey-7"):
+            days = [list(on_day) for _, on_day in groupby(earlier, key=_day)]
+            for on_day in reversed(days):
+                _day_card(on_day, actions)
+
+
 SLOT_COLUMNS = [
     {"name": "project", "label": "Project", "field": "project_title", "align": "left"},
     {"name": "day", "label": "Day", "field": "weekday_name", "align": "left"},
@@ -480,32 +580,26 @@ def register() -> None:
             # Only the banner depends on it.
             with suppress(api.ApiError):
                 tiktok_banner((await api.notifications(token(), None))["tiktok"])
-            today_banner(items, show_project=True)
 
-            def row(item: Item) -> None:
+            def actions(item: Item):
                 # Here the deadlines for every Project are changed.
                 for_all = item["kind"] == "deadline" and item["project_id"] is None
-                _item_row(
-                    item,
-                    show_project=True,
-                    change=_change_item(content.refresh) if for_all else None,
-                    delete=_delete_item(content.refresh) if for_all else None,
-                )
+                if not for_all:
+                    return None, None
+                return _change_item(content.refresh), _delete_item(content.refresh)
 
-            if not items:
-                ui.label("Nothing coming up.")
-            for day, on_day in groupby(items, key=_day):
-                ui.label(day).classes("text-subtitle1 font-medium q-mt-md")
-                for item in on_day:
-                    row(item)
+            _day_cards(items, actions)
             ui.label("Weekly meetings").classes("text-h6 q-mt-lg")
             rows = [
                 slot | {"time": f"{slot['starts'][:5]}–{slot['ends'][:5]}"}
                 for slot in planning["weekly_slots"]
             ]
-            ui.table(columns=SLOT_COLUMNS, rows=rows, row_key="project_id").classes(
-                "w-full"
-            ).mark("weekly-slots")
+            if not rows:
+                ui.label("No weekly meetings.").classes("text-caption")
+            else:
+                ui.table(columns=SLOT_COLUMNS, rows=rows, row_key="project_id").classes(
+                    "w-full"
+                ).mark("weekly-slots")
 
         async def add_for_all() -> None:
             fields = await _deadline_dialog()
@@ -516,14 +610,14 @@ def register() -> None:
                     content.refresh,
                 )
 
-        with ui.row().classes("w-full items-center"):
-            ui.label("Planning").classes("text-h4")
+        ui.label("Planning").classes("text-h4")
+        with ui.row().classes("w-full max-w-4xl items-center"):
+            only_mine = ui.switch(
+                "Only my Projects", on_change=lambda: content.refresh()
+            ).mark("only-mine")
             ui.space()
-            ui.button("New deadline for all Projects", on_click=add_for_all).props(
-                "outline color=dark"
+            ui.button(
+                "New deadline for all Projects", icon="add", on_click=add_for_all
             ).mark("add-deadline-for-all")
-        only_mine = ui.checkbox(
-            "Only my Projects", on_change=lambda: content.refresh()
-        ).mark("only-mine")
-        with ui.column().classes("w-full max-w-2xl").mark("planning"):
+        with ui.column().classes("w-full max-w-4xl gap-3").mark("planning"):
             await content()
