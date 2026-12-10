@@ -6,7 +6,7 @@ import re
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, HTTPException
-from fastapi.responses import FileResponse, PlainTextResponse
+from fastapi.responses import FileResponse, PlainTextResponse, Response
 
 from pmp_backend.api.deps import SessionDep, SettingsDep
 from pmp_backend.errors import NotFound
@@ -38,6 +38,13 @@ def linked_medium(code: str, session: SessionDep, settings: SettingsDep):
     except NotFound as error:
         raise HTTPException(status_code=404, detail=str(error)) from error
     media_type = "image/jpeg" if medium.kind == "photo" else "video/mp4"
+    if medium.kind == "photo" and publishing.is_slideshow_link(session, code):
+        # TikTok refuses photos above 1080p.
+        return Response(
+            publishing.sized_for_tiktok(path),
+            media_type=media_type,
+            headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"},
+        )
     return FileResponse(
         path,
         media_type=media_type,
