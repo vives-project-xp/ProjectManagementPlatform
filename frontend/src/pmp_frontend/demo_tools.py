@@ -89,5 +89,5 @@ def publish_now_button(suggestion_id: int, started: Callable[[], None]) -> None:
         started()
 
     ui.button("Publish now (demo)", icon="bolt", on_click=publish).props(
-        "dense outline color=primary"
-    ).mark(f"demo-publish-{suggestion_id}")
+        "dense outline no-caps size=sm color=primary"
+    ).classes("px-2 shrink-0").mark(f"demo-publish-{suggestion_id}")

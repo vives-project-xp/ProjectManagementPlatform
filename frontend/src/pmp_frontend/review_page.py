@@ -7,7 +7,14 @@ from typing import Any
 from nicegui import ui
 
 from pmp_frontend import api, demo_tools
-from pmp_frontend.shell import ErrorMessage, SaveButton, confirm, role_page, token
+from pmp_frontend.shell import (
+    ErrorMessage,
+    SaveButton,
+    confirm,
+    missing_fields,
+    role_page,
+    token,
+)
 from pmp_frontend.slideshow_card import SlideshowCard
 from pmp_frontend.social_page import media_grid
 from pmp_frontend.times import shown
@@ -120,7 +127,11 @@ class SuggestionCard:
                     "TikTok isn't connected: the video will come to To post today."
                 ).classes("text-caption")
             privacy = (
-                ui.select(creator["privacy_levels"], label="Who can see it")
+                ui.select(
+                    creator["privacy_levels"],
+                    label="Who can see it (required)",
+                    on_change=lambda e: e.sender.props(remove="error error-message"),
+                )
                 .classes("w-64")
                 .mark("tiktok-privacy")
             )
@@ -147,13 +158,32 @@ class SuggestionCard:
             "stitch": stitch,
         }
 
+    def _missing(self) -> list[str]:
+        """The required fields of a Post that are still empty; who can see
+        the video on TikTok is marked red too."""
+        suggestion = self.suggestion
+        missing = []
+        if not suggestion["chosen"]:
+            missing.append("The photo or video to post")
+        if not (suggestion["title"] or "").strip():
+            missing.append("A title")
+        if not (suggestion["caption"] or "").strip():
+            missing.append("A caption")
+        if (
+            self.tiktok is not None
+            and self.tiktok["tick"].value
+            and not self.tiktok["privacy"].value
+        ):
+            missing.append("Who can see the video on TikTok")
+            self.tiktok["privacy"].props(
+                'error error-message="Choose who can see the video"'
+            )
+        return missing
+
     def _tiktok_body(self) -> dict[str, Any] | None:
-        """The Post's TikTok part, or None without the tick; raises ValueError
-        when who can see it wasn't chosen."""
+        """The Post's TikTok part, or None without the tick."""
         if self.tiktok is None or not self.tiktok["tick"].value:
             return None
-        if not self.tiktok["privacy"].value:
-            raise ValueError("Choose who can see the video on TikTok.")
         return {
             "also_on_tiktok": True,
             "privacy_level": self.tiktok["privacy"].value,
@@ -244,11 +274,11 @@ class SuggestionCard:
                 )
 
     async def _post(self) -> None:
-        try:
-            tiktok = self._tiktok_body()
-        except ValueError as problem:
-            self.error.show(str(problem))
+        missing = self._missing()
+        if missing:
+            await missing_fields(missing)
             return
+        tiktok = self._tiktok_body()
         question = (
             "Post this? It gets Instagram's next free Posting time"
             + (" and the video TikTok's" if tiktok else "")
@@ -305,7 +335,7 @@ class SuggestionCard:
 
         async def save() -> None:
             if medium.value is None:
-                self.error.show("Choose the photo or video to post.")
+                await missing_fields(["The photo or video to post"])
                 return
             try:
                 await api.edit_suggestion(
