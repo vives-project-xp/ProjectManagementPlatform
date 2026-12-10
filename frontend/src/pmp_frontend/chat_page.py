@@ -856,13 +856,14 @@ def register() -> None:
             found = await api.chat_file(token(), file_id)
         except api.ApiError as error:
             return Response(status_code=error.status_code)
-        # A file never changes once sent, so the browser may keep it a while.
+        # Never kept by the browser: who may see it can change (removed from a
+        # Project), and every view must go through the backend's check (R34).
         return Response(
             found.content,
             media_type=found.headers["content-type"],
             headers={
                 "Content-Disposition": found.headers["content-disposition"],
-                "Cache-Control": "private, max-age=86400",
+                "Cache-Control": "no-store",
             },
         )
 

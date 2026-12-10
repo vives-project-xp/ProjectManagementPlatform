@@ -16,6 +16,19 @@ Numbers like #24 are GitHub issues or pull requests on [vives-project-xp/Project
 
 Newest first. Each request has the same four parts: **Before**, **Asked**, **Changed**, **Where**.
 
+### R34. Removed people can't see a Project's files any more (2026-12-10)
+
+**Before.** A Client removed from a Project could still open a Chat photo he had seen before. The backend did refuse him (checked in the logs), but the site let the browser keep Chat files, Project photos and Weekly update media for 24 hours, so his browser showed its own copy.
+
+**Asked.** *"i can legit go to any file that gets uploaded by any group without getting rights to the group … add safety, check all other features too if its protected"*.
+
+**Changed.**
+- Chat files, Project photos and Weekly update photos and videos are sent with `Cache-Control: no-store`: every view goes through the backend's access check, so someone removed from a Project loses access at once.
+- Checked every API route: all need a logged-in User except logging in and TikTok's short-lived photo links; every route a Student or Client can reach checks that it is their own Project (Chat, files, photos, media, planning, Weekly updates, followed Projects). Teachers and the Superuser see every Project by design (they moderate every Chat, spec #91).
+- A new test fails when an API route without a login check is ever added.
+
+**Where.** Frontend `chat_page.py`, `photos.py`, `social_page.py`; backend `tests/test_every_route_is_protected.py`; frontend `tests/test_chat_files.py`.
+
 ### R33. Missing spaces in the AI's text (2026-12-10)
 
 **Before.** The AI sometimes left out spaces: *"…echte softwareteams.Swipe voor een kijkje…"*, *"Wat eenShot deze week!"*.
@@ -500,7 +513,8 @@ Newest first. "Live" means deployed to the VIVES VM by the Deploy workflow. "Mig
 | Changed | **R30, 24-hour times:** every time field reads hh:mm with a 24-hour clock to pick from | | #199 |
 | Changed | **R31:** a thumbnail on Scheduled posts opens the photo or video big | | #200 |
 | Changed | **R32, Edit a Scheduled post:** title and caption, keeping the Posting time; TikTok inbox videos say to paste the caption | | #201 |
-| Fixed | **R33:** missing spaces after full stops and commas in the AI's text are put back; the AI is asked for normal spacing | | |
+| Fixed | **R33:** missing spaces after full stops and commas in the AI's text are put back; the AI is asked for normal spacing | | #202 |
+| Fixed | **R34, security:** protected files are never kept by the browser (a removed Client saw a cached Chat photo); every route checked; a test guards that every new route needs a login | | |
 | Docs | **Reproducible documentation for the final deliverable:** a new README landing page with screenshots, quick start and an index of every document; `docs/installation.md` (local run, tests, a fresh server with the self-hosted runner, every setting, every account, troubleshooting), `docs/user-guide.md` (per Role), `docs/architecture.md` (block and deployment diagrams like the course guide's Appendix A) and `docs/development-process.md`; `.env.example` gained `SITE_URL`, `BACKUP_PATH`, `COMPOSE_FILE`, `VAPID_*` and `DEMO_TOOLS`; stale Test login, Programme and bare-IP references fixed in `authentik.md`, `backups.md`, `tiktok.md` and ADR 0001/0006 | | #187 |
 
 ### 2026-12-03
