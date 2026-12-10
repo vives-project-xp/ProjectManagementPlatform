@@ -16,6 +16,18 @@ Numbers like #24 are GitHub issues or pull requests on [vives-project-xp/Project
 
 Newest first. Each request has the same four parts: **Before**, **Asked**, **Changed**, **Where**.
 
+### R22. Students get their own Planning tab (2026-12-10)
+
+**Before.** A Student saw their Project's planning as a card on My project, in the old plain list.
+
+**Asked.** *"can u do the same layout for planning for student as the teacher? and also add a seperate planning tab to the student, remove the planning tab inside my project for student"*.
+
+**Changed.**
+- Students have a **Planning** item in the menu (after Weekly update): their own Project's deadlines and meetings in the same day cards as staff's Planning screen (R21), read-only, with the weekly meeting on top.
+- My project no longer shows the planning card. Clients still see a followed Project's planning on My projects.
+
+**Where.** `planning.py` (`_student_planning`; `/planning` now also for Students), `shell.py` (Student navigation), `my_project_page.py`; `tests/test_planning.py`.
+
 ### R21. Planning screen: a card per day (2026-12-10)
 
 **Before.** The Planning screen was a plain list: a grey Today banner, then per day a heading and lines like "03/12/2026 14:00–14:30 · Meeting" with the Project, place and note under it in small grey text.
@@ -343,7 +355,8 @@ Newest first. "Live" means deployed to the VIVES VM by the Deploy workflow. "Mig
 | | What | Issue | PR |
 |---|---|---|---|
 | Changed | **R20, Programme and Year removed:** no Programmes screen, no Programme/Year fields, filters or columns, "Made by" lists names only; VIVES login needs only the Role group, so Students without `programme`/`year` attributes in Authentik can log in; migration `0038` | #179 | #180 |
-| Changed | **R21, Planning screen in day cards:** a calendar sheet per day (today in red), Meeting/Deadline tags, place and Project chips, earlier days folded away | | |
+| Changed | **R21, Planning screen in day cards:** a calendar sheet per day (today in red), Meeting/Deadline tags, place and Project chips, earlier days folded away | | #183 |
+| Changed | **R22, Students' own Planning tab:** their Project's planning in the same day cards, read-only; no planning card on My project any more | | |
 
 ### 2026-12-03
 

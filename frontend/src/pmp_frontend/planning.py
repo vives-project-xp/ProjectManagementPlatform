@@ -451,7 +451,7 @@ async def planning_card(project: dict[str, Any], *, editable: bool) -> None:
 
 
 async def my_planning_card(load: Callable[[], Awaitable[dict]] | None = None) -> None:
-    """On My project: the Student's Project's planning, read-only; `load`
+    """A Project's planning, read-only (the Student's own by default); `load`
     fetches another Project's (a Client's followed Project)."""
     planning = await (load() if load else api.my_planning(token()))
     with ui.card().classes("w-full").mark("my-planning"):
@@ -570,9 +570,29 @@ SLOT_COLUMNS = [
 ]
 
 
+async def _student_planning() -> None:
+    """A Student's own Project's planning (R22), read-only, in the same day
+    cards as staff's Planning screen."""
+    ui.label("Planning").classes("text-h4")
+    planning = await api.my_planning(token())
+    with ui.column().classes("w-full max-w-4xl gap-3").mark("planning"):
+        slot = planning["weekly_slot"]
+        if slot:
+            with ui.row().classes("items-center gap-2 no-wrap"):
+                ui.icon("event_repeat", color="primary")
+                ui.label(_slot_text(slot)).classes("font-medium").mark("weekly-slot")
+            for day in slot["skipped"]:
+                ui.label(_skipped_text(day)).classes("text-caption")
+        _day_cards(planning["items"], lambda item: (None, None))
+
+
 def register() -> None:
-    @role_page("/planning", "Planning", STAFF)
+    @role_page("/planning", "Planning", STAFF | {"student"})
     async def planning_page(user: api.CurrentUser) -> None:
+        if user.role == "student":
+            await _student_planning()
+            return
+
         @ui.refreshable
         async def content() -> None:
             planning = await api.planning(token(), mine=only_mine.value)
