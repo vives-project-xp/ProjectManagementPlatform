@@ -1,4 +1,5 @@
-from datetime import date, timedelta
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from nicegui.testing import User
 
@@ -19,7 +20,9 @@ async def test_a_teacher_reads_an_archived_chat_with_its_deletion_date(user: Use
 
     await user.should_see(marker="chat-archived", retries=30)
     await user.should_see("This Project is archived: its chat is read-only.")
-    day = (date.today() + timedelta(days=182)).strftime("%d/%m/%Y")
+    # In Belgian time, like the site: around midnight UTC differs (CI).
+    today = datetime.now(ZoneInfo("Europe/Brussels")).date()
+    day = (today + timedelta(days=182)).strftime("%d/%m/%Y")
     await user.should_see(f"This chat will be deleted on {day}.")
     await eventually(lambda: bodies(user) == ["Our last message"])
     assert not found(user, "chat-input")
