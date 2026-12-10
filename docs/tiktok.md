@@ -47,6 +47,8 @@ Post then puts the video in TikTok's own line, with the same title and caption a
 
 At its Posting time the platform asks TikTok for the account's creator info and uploads the video file (Direct Post); no public address is needed. A failure is tried once more 10 minutes later; then the video moves to **To post today** (TikTok videos) with the reason: download the video, copy the caption, post it in the TikTok app, press Posted. Without a connected account every video goes there.
 
+**To the TikTok inbox instead (R25).** With the switch **Send it to the TikTok inbox** (under Also on TikTok) the reviewer skips who can see it and the interaction switches: at its Posting time the platform uploads the video to the account's **TikTok inbox** (upload mode, `video.upload` scope, the same connection). It then waits on **To post today** as *In the TikTok inbox*: open TikTok on the account, open the video from the inbox, add sound or music, paste the caption (Copy caption), choose who can see it and post it, then press **Posted**.
+
 **Before the audit** TikTok only lets the app post to a **private** account, and only as "Only me": set the account to Private in the TikTok app (Settings and privacy, Privacy, Private account). Otherwise TikTok refuses with `unaudited_client_can_only_post_to_private_accounts`, which the platform shows as a readable reason.
 
 ## Weekly slideshow: put together and reviewed

@@ -281,3 +281,39 @@ def test_creator_info_offers_the_accounts_choices(
     assert after["privacy_levels"] == {"SELF_ONLY": "Only me"}
     assert after["nickname"] == "VIVES test"
     assert down["connected"] is False and down["error"]
+
+
+def test_to_the_inbox_it_waits_there_until_posted_in_the_app(
+    client: TestClient,
+    llm: FakeLLM,
+    tiktok: FakeTikTok,
+    settings: Settings,
+    tmp_path,
+):
+    teams, suggestion_id = with_video(client, llm, settings, tmp_path)
+    connect(client, teams.staff)
+    # No privacy level needed: that is chosen in the app (R25).
+    before = post(
+        client, teams.staff, suggestion_id, {"also_on_tiktok": True, "to_inbox": True}
+    ).json()
+    assert before["tiktok"]["to_inbox"] is True
+    assert before["tiktok"]["privacy_level"] == ""
+
+    assert publish(client, tiktok, settings, tiktok_time(before)) == [suggestion_id]
+
+    assert tiktok.posts == []
+    [sent] = tiktok.video_inbox
+    assert sent.endswith(".mp4")
+    found = one(client, teams.staff, suggestion_id)
+    assert found["tiktok"]["state"] == "in_inbox"
+    assert found["tiktok"]["posted_at"] is None
+    body = client.get("/api/scheduled-posts", headers=teams.staff).json()
+    assert [s["id"] for s in body["tiktok_to_post"]] == [suggestion_id]
+    marked = client.post(
+        f"/api/post-suggestions/{suggestion_id}/tiktok/posted", headers=teams.staff
+    )
+    assert marked.status_code == 200, marked.text
+    assert marked.json()["tiktok"]["state"] == "posted_by_hand"
+    with client.app.state.sessionmaker() as session:
+        post_row = session.query(TikTokPost).one()
+        assert session.get(WeeklyMedium, post_row.medium_id).posted is True

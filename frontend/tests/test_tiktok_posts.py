@@ -7,6 +7,7 @@ from pathlib import Path
 from nicegui import ui
 from nicegui.testing import User
 
+from pmp_backend.models import TikTokPost
 from pmp_backend.services import suggestions, tiktok_posts
 from pmp_backend.testing import FakeLLM
 from pmp_frontend import api
@@ -135,3 +136,50 @@ async def test_pull_back_from_tiktok_only(
     await user.should_see("The video was taken off TikTok's line.", retries=30)
     [found] = await api.post_suggestions(staff)
     assert found["tiktok"] is None and found["state"] == "scheduled"
+
+
+async def test_a_reviewer_sends_the_video_to_the_tiktok_inbox(
+    user: User, backend_in_process, tmp_path: Path
+) -> None:
+    staff, suggestion = await suggestion_with_video(backend_in_process, tmp_path)
+    await ready_to_work(user, "teacher")
+    await user.open("/post-suggestions")
+    await user.should_see(marker="also-on-tiktok")
+
+    user.find(marker="also-on-tiktok").elements.pop().set_value(True)
+    user.find(marker="tiktok-inbox").elements.pop().set_value(True)
+    await user.should_see("lands in the TikTok app's inbox")
+    # Who can see it is chosen in the app: no popup for it (R25).
+    user.find(marker="post-suggestion").click()
+    await user.should_see("Post this?")
+    user.find(marker="confirm").click()
+
+    await user.should_see("On TikTok:", retries=30)
+    [found] = await api.post_suggestions(staff)
+    assert found["tiktok"]["to_inbox"] is True
+    assert found["tiktok"]["state"] == "scheduled"
+
+
+async def test_a_video_in_the_inbox_is_marked_posted(
+    user: User, backend_in_process, tmp_path: Path
+) -> None:
+    staff, suggestion = await suggestion_with_video(backend_in_process, tmp_path)
+    await api.post_suggestion(
+        staff, suggestion, {"also_on_tiktok": True, "to_inbox": True}
+    )
+    with backend_in_process.state.sessionmaker() as session:
+        post = session.query(TikTokPost).one()
+        post.state = "in_inbox"
+        session.commit()
+    await ready_to_work(user, "teacher")
+    await user.open("/scheduled-posts")
+    await user.should_see(marker=f"tiktok-to-post-{suggestion}")
+    await user.should_see(marker="tiktok-in-inbox")
+
+    user.find(marker="mark-tiktok-posted").click()
+    await user.should_see("on TikTok?")
+    user.find(marker="confirm").click()
+
+    await user.should_see("Marked as posted on TikTok.", retries=30)
+    [found] = await api.post_suggestions(staff)
+    assert found["tiktok"]["state"] == "posted_by_hand"

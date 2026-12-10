@@ -144,7 +144,7 @@ def _outcome(week: dict[str, Any]) -> None:
 def tiktok_outcome(week: dict[str, Any]) -> str:
     """Where the week's video stands on TikTok (#147)."""
     state = week["tiktok_state"]
-    if state in ("scheduled", "to_post_by_hand"):
+    if state in ("scheduled", "to_post_by_hand", "in_inbox"):
         return f"Also on TikTok: scheduled for {shown(week['tiktok_scheduled_for'])}."
     if state == "published":
         return "Also on TikTok: published."

@@ -32,6 +32,7 @@ STATES = {
 GENERATING_SECONDS = 5.0
 TIKTOK_STATES = {
     "scheduled": "scheduled for {when}",
+    "in_inbox": "in the TikTok inbox: add sound and post it in the app",
     "published": "published on {posted}",
     "to_post_by_hand": "to post by hand (its Posting time has come)",
     "posted_by_hand": "posted by hand on {posted}",
@@ -117,8 +118,10 @@ class SuggestionCard:
         await self.reload()
 
     def _tiktok_choices(self) -> None:
-        """Also on TikTok (#147): the tick, and then who can see it (TikTok's
-        options, no default), the interaction switches and TikTok's notice."""
+        """Also on TikTok (#147): the tick, then how (R25): straight on TikTok
+        with who can see it (TikTok's options, no default), the interaction
+        switches and TikTok's notice, or to the TikTok inbox to add sound or
+        music in the app."""
         creator = self.creator
         tick = ui.checkbox("Also on TikTok (the video)").mark("also-on-tiktok")
         with ui.column().classes("gap-1 pl-8").bind_visibility_from(tick, "value"):
@@ -126,6 +129,22 @@ class SuggestionCard:
                 ui.label(
                     "TikTok isn't connected: the video will come to To post today."
                 ).classes("text-caption")
+            inbox = ui.switch(
+                "Send it to the TikTok inbox: add sound or music in the app and "
+                "post it there",
+                value=False,
+            ).mark("tiktok-inbox")
+            ui.label(
+                "At its Posting time the video lands in the TikTok app's inbox of "
+                "the VIVES account; there you add sound, the caption (Copy caption "
+                "on Scheduled posts) and who can see it, then press Posted here."
+            ).classes("text-caption").bind_visibility_from(inbox, "value")
+            direct = (
+                ui.column()
+                .classes("gap-1")
+                .bind_visibility_from(inbox, "value", backward=lambda on: not on)
+            )
+        with direct:
             privacy = (
                 ui.select(
                     creator["privacy_levels"],
@@ -152,6 +171,7 @@ class SuggestionCard:
                 ui.link("Music Usage Confirmation", MUSIC_USAGE, new_tab=True)
         self.tiktok = {
             "tick": tick,
+            "inbox": inbox,
             "privacy": privacy,
             "comment": comment,
             "duet": duet,
@@ -172,6 +192,7 @@ class SuggestionCard:
         if (
             self.tiktok is not None
             and self.tiktok["tick"].value
+            and not self.tiktok["inbox"].value
             and not self.tiktok["privacy"].value
         ):
             missing.append("Who can see the video on TikTok")
@@ -184,6 +205,8 @@ class SuggestionCard:
         """The Post's TikTok part, or None without the tick."""
         if self.tiktok is None or not self.tiktok["tick"].value:
             return None
+        if self.tiktok["inbox"].value:
+            return {"also_on_tiktok": True, "to_inbox": True}
         return {
             "also_on_tiktok": True,
             "privacy_level": self.tiktok["privacy"].value,

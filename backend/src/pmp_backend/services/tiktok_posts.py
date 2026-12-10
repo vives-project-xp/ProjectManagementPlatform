@@ -1,7 +1,9 @@
 """Also on TikTok (spec #145, #147): a Posted suggestion's video also goes on
 TikTok, with its own line, Posting times (Monday-Friday 17:00 by default) and
 state next to the Instagram post. At its Posting time it is published with
-Direct Post; a failure is tried again once 10 minutes later, then it moves to
+Direct Post, or (R25) sent to the TikTok inbox so a person adds sound or music
+in the app and posts it there (then it waits on To post today until someone
+presses Posted); a failure is tried again once 10 minutes later, then it moves to
 To post today, as do all TikTok posts while the account isn't connected."""
 
 import logging
@@ -42,6 +44,8 @@ class Choice:
     allow_comment: bool = True
     allow_duet: bool = False
     allow_stitch: bool = False
+    # To the TikTok inbox (R25): who can see it is then chosen in the app.
+    to_inbox: bool = False
 
 
 def video_of(suggestion: PostSuggestion) -> WeeklyMedium | None:
@@ -67,7 +71,7 @@ def _project_of(post: TikTokPost) -> int:
 def add(session: Session, suggestion: PostSuggestion, choice: Choice) -> None:
     """Put the suggestion's video in TikTok's line (when Posting it with Also
     on TikTok ticked); kept as it is when it already has a TikTok post."""
-    if choice.privacy_level not in PRIVACY_LEVELS:
+    if not choice.to_inbox and choice.privacy_level not in PRIVACY_LEVELS:
         raise ReviewError("Choose who can see the video on TikTok.")
     medium = video_of(suggestion)
     if medium is None:
@@ -79,10 +83,11 @@ def add(session: Session, suggestion: PostSuggestion, choice: Choice) -> None:
             suggestion_id=suggestion.id,
             medium_id=medium.id,
             state="scheduled",
-            privacy_level=choice.privacy_level,
+            privacy_level="" if choice.to_inbox else choice.privacy_level,
             allow_comment=choice.allow_comment,
             allow_duet=choice.allow_duet,
             allow_stitch=choice.allow_stitch,
+            to_inbox=choice.to_inbox,
             queued_at=_now(session),
         )
     )
@@ -158,8 +163,9 @@ def pull_back(session: Session, suggestion_id: int) -> None:
 
 
 def mark_posted(session: Session, user: User, suggestion_id: int) -> None:
-    """Someone posted the video on TikTok by hand; it is kept as posted."""
-    post = _locked(session, suggestion_id, {"to_post_by_hand"})
+    """Someone posted the video on TikTok by hand (or from the inbox); it is
+    kept as posted."""
+    post = _locked(session, suggestion_id, {"to_post_by_hand", "in_inbox"})
     post.state = "posted_by_hand"
     post.posted_by_id = user.id
     post.posted_at = _now(session)
@@ -184,7 +190,7 @@ def publish_due(
     session: Session, client: TikTok, settings: Settings, now: datetime
 ) -> list[int]:
     """Publish every Scheduled TikTok post whose Posting time (or retry) has
-    come; the suggestion ids of those published."""
+    come, or send it to the inbox; the suggestion ids of those sent."""
     token = tiktok_connection.access_token(session, settings, now)
     session.commit()
     due = list(
@@ -216,7 +222,13 @@ def publish_due(
             _to_post_by_hand(post, "The video doesn't exist any more.")
         else:
             try:
-                url = _post_video(client, settings, token, post, medium)
+                if post.to_inbox:
+                    post.publish_id = client.send_video_to_inbox(
+                        token, _video_path(settings, post, medium)
+                    )
+                    url = None
+                else:
+                    url = _post_video(client, settings, token, post, medium)
             except _NotAllowedError as error:
                 _to_post_by_hand(post, str(error))
             except ChannelError as error:
@@ -228,11 +240,15 @@ def publish_due(
                     post.error = str(error)[:500]
                     post.retry_at = now + RETRY_AFTER
             else:
-                post.state = "published"
-                post.posted_at = now
-                post.published_url = url[:500] or None
                 post.error = post.retry_at = None
-                medium.posted = True
+                if url is None:
+                    # In the inbox: posted once someone presses Posted.
+                    post.state = "in_inbox"
+                else:
+                    post.state = "published"
+                    post.posted_at = now
+                    post.published_url = url[:500] or None
+                    medium.posted = True
                 published.append(post.suggestion_id)
         session.commit()
     return published
@@ -256,12 +272,9 @@ def _post_video(
         raise _NotAllowedError(
             f'TikTok doesn\'t allow "{shown}" for this account right now.'
         )
-    video = social.medium_path(
-        settings.social_media_dir, post.suggestion.weekly_update.project_id, medium
-    )
     return client.publish_video(
         token,
-        video,
+        _video_path(settings, post, medium),
         VideoPost(
             caption=caption_of(post.suggestion),
             privacy_level=post.privacy_level,
@@ -269,6 +282,12 @@ def _post_video(
             allow_duet=post.allow_duet and not info.duet_disabled,
             allow_stitch=post.allow_stitch and not info.stitch_disabled,
         ),
+    )
+
+
+def _video_path(settings: Settings, post: TikTokPost, medium: WeeklyMedium):
+    return social.medium_path(
+        settings.social_media_dir, post.suggestion.weekly_update.project_id, medium
     )
 
 
@@ -283,7 +302,11 @@ def lists(session: Session) -> tuple[list[int], list[int], list[int]]:
             )
         )
 
-    to_post = ids(TikTokPost.state == "to_post_by_hand", order=TikTokPost.scheduled_for)
+    # In the inbox (R25) the video waits for someone to post it in the app.
+    to_post = ids(
+        TikTokPost.state.in_(("to_post_by_hand", "in_inbox")),
+        order=TikTokPost.scheduled_for,
+    )
     scheduled = ids(TikTokPost.state == "scheduled", order=TikTokPost.scheduled_for)
     published = ids(TikTokPost.state == "published", order=TikTokPost.posted_at.desc())[
         :RECENTLY_PUBLISHED
