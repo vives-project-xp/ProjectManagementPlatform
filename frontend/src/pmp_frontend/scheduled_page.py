@@ -1,17 +1,59 @@
-"""Scheduled posts (spec #110, #116, #117): the posts whose Posting time has
-come and that weren't published automatically, to publish by hand (To post
-today); Instagram's line of Scheduled posts; and the last posts published."""
+"""Scheduled posts (spec #110, #116, #117, #147, #150; layout R24): counts on
+top; To post today (posts whose Posting time has come that weren't published
+automatically, to publish by hand); every channel's Scheduled posts as day
+cards like Planning; and the posts published lately as a photo grid."""
 
+from collections.abc import Awaitable, Callable
+from datetime import datetime
 from typing import Any
 
 from nicegui import ui
 
 from pmp_frontend import api, demo_tools
-from pmp_frontend.review_page import SuggestionCard, tiktok_text
+from pmp_frontend.planning import date_block
 from pmp_frontend.shell import ErrorMessage, confirm, role_page, token
 from pmp_frontend.slideshow_card import SlideshowCard
-from pmp_frontend.social_page import media_grid, medium_url
-from pmp_frontend.times import shown
+from pmp_frontend.social_page import medium_url
+from pmp_frontend.times import BRUSSELS, local, shown
+
+PRIVACY = {
+    "PUBLIC_TO_EVERYONE": "Everyone",
+    "MUTUAL_FOLLOW_FRIENDS": "Friends",
+    "FOLLOWER_OF_CREATOR": "Followers",
+    "SELF_ONLY": "Only me",
+}
+
+# The channel tags: Instagram black, TikTok outlined, the slideshow sand.
+TAGS = {
+    "instagram": ("Instagram", "bg-[#1e1e1e] text-white"),
+    "tiktok": ("TikTok", "bg-white text-[#1e1e1e] border border-[#1e1e1e]"),
+    "slideshow": ("Slideshow", "bg-[#efeee9] text-[#1e1e1e] border border-[#c9c7bf]"),
+}
+
+
+def _tag(channel: str) -> None:
+    text, colours = TAGS[channel]
+    ui.label(text).classes(
+        "text-[10px] font-semibold uppercase tracking-wider px-2 py-[1px] rounded "
+        + colours
+    ).mark(f"tag-{channel}")
+
+
+def _chip(text: str) -> None:
+    ui.label(text).classes("text-xs px-2 py-[1px] rounded-full bg-[#e3f1f7]")
+
+
+def _thumbnail(medium: dict[str, Any] | None, size: str = "w-14 h-14") -> None:
+    """A photo, or a dark tile with a play sign for a video."""
+    if medium is not None and medium["kind"] == "photo":
+        ui.image(medium_url(medium)).props("fit=cover").classes(
+            f"{size} rounded shrink-0"
+        )
+        return
+    with ui.element("div").classes(
+        f"{size} rounded shrink-0 bg-[#1e1e1e] flex items-center justify-center"
+    ):
+        ui.icon("play_arrow" if medium else "image", color="white")
 
 
 def post_text(post: dict[str, Any]) -> str:
@@ -23,6 +65,9 @@ def _download_name(post: dict[str, Any]) -> str:
     medium = post["chosen"]
     extension = "jpg" if medium["kind"] == "photo" else "mp4"
     return f"{post['project']['title']}-{medium['id']}.{extension}"
+
+
+TO_POST_CARD = "w-full border-l-4 border-[#e00020]"
 
 
 def _to_post_card(post: dict[str, Any], reload) -> None:
@@ -41,15 +86,19 @@ def _to_post_card(post: dict[str, Any], reload) -> None:
         ui.clipboard.write(post_text(post))
         ui.notify("The caption was copied.")
 
-    with ui.card().classes("w-full max-w-3xl").mark(f"to-post-{post['id']}"):
+    with ui.card().classes(TO_POST_CARD).mark(f"to-post-{post['id']}"):
         with ui.row().classes("w-full items-center"):
+            _tag("instagram")
             ui.label(post["project"]["title"]).classes("text-h6")
             ui.label(f"Posting time {shown(post['scheduled_for'])}").classes(
                 "text-caption"
             )
         with ui.row().classes("w-full gap-4 items-start no-wrap"):
-            if post["chosen"]:
-                media_grid([post["chosen"]])
+            medium = post["chosen"]
+            if medium and medium["kind"] == "video":
+                ui.video(medium_url(medium), autoplay=False).classes("w-64 shrink-0")
+            elif medium:
+                _thumbnail(medium, "w-40 h-28")
             with ui.column().classes("gap-1 min-w-0"):
                 ui.label(post["title"]).classes("font-medium")
                 ui.label(post["caption"]).classes("whitespace-pre-wrap")
@@ -100,17 +149,6 @@ def channel_notice(channel: dict[str, Any]) -> str | None:
     return None
 
 
-def _published_row(post: dict[str, Any]) -> None:
-    with ui.row().classes("items-center gap-2").mark(f"published-{post['id']}"):
-        ui.icon("check_circle", color="dark")
-        ui.label(f"{post['project']['title']}: {post['title']}").classes("font-medium")
-        ui.label(shown(post["posted_at"])).classes("text-caption")
-        if post["published_url"]:
-            ui.link("View on Instagram", post["published_url"], new_tab=True).mark(
-                "instagram-link"
-            )
-
-
 def _tiktok_to_post_card(post: dict[str, Any], reload) -> None:
     """A TikTok video whose Posting time has come and that wasn't published
     automatically (#147): download it, copy the caption, post it by hand."""
@@ -131,8 +169,9 @@ def _tiktok_to_post_card(post: dict[str, Any], reload) -> None:
         ui.clipboard.write(post_text(post))
         ui.notify("The caption was copied.")
 
-    with ui.card().classes("w-full max-w-3xl").mark(f"tiktok-to-post-{post['id']}"):
+    with ui.card().classes(TO_POST_CARD).mark(f"tiktok-to-post-{post['id']}"):
         with ui.row().classes("w-full items-center"):
+            _tag("tiktok")
             ui.label(post["project"]["title"]).classes("text-h6")
             ui.label(f"Posting time {shown(tiktok['scheduled_for'])}").classes(
                 "text-caption"
@@ -141,12 +180,7 @@ def _tiktok_to_post_card(post: dict[str, Any], reload) -> None:
         ui.label(post["caption"]).classes("whitespace-pre-wrap")
         ui.label(
             "Who can see it: "
-            + {
-                "PUBLIC_TO_EVERYONE": "Everyone",
-                "MUTUAL_FOLLOW_FRIENDS": "Friends",
-                "FOLLOWER_OF_CREATOR": "Followers",
-                "SELF_ONLY": "Only me",
-            }.get(tiktok["privacy_level"], tiktok["privacy_level"])
+            + PRIVACY.get(tiktok["privacy_level"], tiktok["privacy_level"])
         ).classes("text-caption")
         if tiktok["error"]:
             with ui.row().classes("items-center gap-2 no-wrap").mark("tiktok-error"):
@@ -169,99 +203,265 @@ def _tiktok_to_post_card(post: dict[str, Any], reload) -> None:
             ui.button("Posted", icon="done", on_click=posted).mark("mark-tiktok-posted")
 
 
-def _tiktok_scheduled_row(post: dict[str, Any], reload) -> None:
+# Scheduled: day cards
+
+
+class Entry:
+    """One post on its way out: an Instagram post, a TikTok video or the
+    Weekly slideshow, with its Posting time and how to pull it back."""
+
+    def __init__(
+        self,
+        channel: str,
+        moment: str,
+        medium: dict[str, Any] | None,
+        title: str,
+        project: str,
+        state: str,
+        marker: str,
+        pull_back: Callable[[], Awaitable[None]],
+        pull_back_marker: str,
+        demo_id: int | None = None,
+        caption: str = "",
+    ) -> None:
+        self.channel = channel
+        self.moment = local(moment)
+        self.medium = medium
+        self.title = title
+        self.project = project
+        self.state = state
+        self.marker = marker
+        self.pull_back = pull_back
+        self.pull_back_marker = pull_back_marker
+        self.demo_id = demo_id
+        self.caption = caption
+
+
+def _pulling_back(
+    call: Callable[[str, int], Awaitable[Any]], item_id: int, done: str, reload
+) -> Callable[[], Awaitable[None]]:
     async def pull_back() -> None:
         try:
-            await api.pull_back_tiktok(token(), post["id"])
+            await call(token(), item_id)
         except api.ApiError as problem:
             ui.notify(problem.message, type="negative")
             return
-        ui.notify("The video was taken off TikTok's line.")
+        ui.notify(done)
         await reload()
 
-    with ui.row().classes("items-center gap-2").mark(f"tiktok-scheduled-{post['id']}"):
-        ui.icon("schedule", color="dark")
-        ui.label(f"{post['project']['title']}: {post['title']}").classes("font-medium")
-        ui.label(tiktok_text(post["tiktok"])).classes("text-caption")
-        ui.button("Pull back", icon="undo", on_click=pull_back).props(
-            "flat dense color=dark"
-        ).mark(f"tiktok-row-pull-back-{post['id']}")
+    return pull_back
 
 
-def _tiktok_lists(found: dict[str, Any], reload) -> None:
-    ui.label("TikTok videos").classes("text-h5")
-    if not found["tiktok_automatic"]:
-        with ui.row().classes("items-center gap-2 no-wrap").mark("tiktok-notice"):
-            ui.icon("info", color="dark")
-            ui.label(
-                found["tiktok_error"]
-                or "TikTok isn't connected (Social media screen): publish the videos "
-                "yourself, then press Posted."
-            )
-    ui.label("To post today on TikTok").classes("text-h6")
-    if not found["tiktok_to_post"]:
-        ui.label("Nothing to post on TikTok right now.").mark("nothing-on-tiktok")
-    for post in found["tiktok_to_post"]:
-        _tiktok_to_post_card(post, reload)
-    ui.label("Scheduled on TikTok").classes("text-h6")
-    if not found["tiktok_scheduled"]:
-        ui.label("No TikTok videos scheduled.")
-    for post in found["tiktok_scheduled"]:
-        _tiktok_scheduled_row(post, reload)
-    if found["tiktok_published"]:
-        ui.label("Published on TikTok").classes("text-h6")
-        for post in found["tiktok_published"]:
-            with (
-                ui.row()
-                .classes("items-center gap-2")
-                .mark(f"tiktok-published-{post['id']}")
-            ):
-                ui.icon("check_circle", color="dark")
-                ui.label(f"{post['project']['title']}: {post['title']}").classes(
-                    "font-medium"
-                )
-                ui.label(shown(post["tiktok"]["posted_at"])).classes("text-caption")
-                if post["tiktok"]["published_url"]:
-                    ui.link(
-                        "View on TikTok", post["tiktok"]["published_url"], new_tab=True
-                    )
-
-
-def _demo_tiktok(found: dict[str, Any], watch) -> None:
-    """Publish now for TikTok videos whose Instagram post already went out."""
+def _entries(found: dict[str, Any], slideshows: dict[str, Any], reload) -> list[Entry]:
     on_instagram = {post["id"] for post in found["scheduled"]}
-    for post in found["tiktok_scheduled"]:
-        if post["id"] not in on_instagram:
+    entries = [
+        Entry(
+            "instagram",
+            post["scheduled_for"],
+            post["chosen"],
+            post["title"] or "",
+            post["project"]["title"],
+            "Scheduled",
+            f"scheduled-{post['id']}",
+            _pulling_back(
+                api.pull_back_suggestion,
+                post["id"],
+                "The post was pulled back to Review.",
+                reload,
+            ),
+            "pull-back",
+            demo_id=post["id"],
+            caption=post["caption"] or "",
+        )
+        for post in found["scheduled"]
+    ]
+    entries += [
+        Entry(
+            "tiktok",
+            post["tiktok"]["scheduled_for"],
+            {"id": post["tiktok"]["medium_id"], "kind": "video"},
+            post["title"] or "",
+            post["project"]["title"],
+            "Scheduled · "
+            + PRIVACY.get(
+                post["tiktok"]["privacy_level"], post["tiktok"]["privacy_level"]
+            ),
+            f"tiktok-scheduled-{post['id']}",
+            _pulling_back(
+                api.pull_back_tiktok,
+                post["id"],
+                "The video was taken off TikTok's line.",
+                reload,
+            ),
+            f"tiktok-row-pull-back-{post['id']}",
+            # Publish now does Instagram and TikTok together: once is enough.
+            demo_id=None if post["id"] in on_instagram else post["id"],
+            caption=post["caption"] or "",
+        )
+        for post in found["tiktok_scheduled"]
+    ]
+    entries += [
+        Entry(
+            "slideshow",
+            slideshow["scheduled_for"],
+            slideshow["photos"][0]["medium"] if slideshow["photos"] else None,
+            slideshow["title"] or "",
+            f"{len(slideshow['projects'])} Projects",
+            "Scheduled",
+            f"slideshow-scheduled-{slideshow['id']}",
+            _pulling_back(
+                api.pull_back_slideshow,
+                slideshow["id"],
+                "The slideshow was pulled back to Review.",
+                reload,
+            ),
+            "pull-back-slideshow",
+            caption=slideshow["caption"] or "",
+        )
+        for slideshow in slideshows["scheduled"]
+    ]
+    return sorted(entries, key=lambda entry: entry.moment)
+
+
+def _entry_row(entry: Entry, *, first: bool, demo: bool, watch) -> None:
+    with (
+        ui.row()
+        .classes(
+            "w-full no-wrap items-center gap-4 px-4 py-3"
+            + ("" if first else " border-t border-[#f0efe9]")
+        )
+        .mark(entry.marker)
+    ):
+        ui.label(entry.moment.strftime("%H:%M")).classes("font-semibold w-14 shrink-0")
+        _thumbnail(entry.medium)
+        with ui.column().classes("gap-1 grow min-w-0"):
+            with ui.row().classes("items-center gap-2 no-wrap"):
+                _tag(entry.channel)
+                title = ui.label(entry.title).classes("font-medium")
+                if entry.caption:
+                    title.tooltip(entry.caption)
             with ui.row().classes("items-center gap-2"):
-                ui.label(f"TikTok: {post['project']['title']}").classes("text-caption")
-                demo_tools.publish_now_button(post["id"], watch)
+                _chip(entry.project)
+                ui.label(entry.state).classes(
+                    "text-xs px-2 py-[1px] rounded-full bg-[#f4f3ef]"
+                )
+        ui.button("Pull back", icon="undo", on_click=entry.pull_back).props(
+            "outline dense no-caps size=sm color=dark"
+        ).classes("px-2 shrink-0").mark(entry.pull_back_marker)
+        if demo and entry.demo_id is not None:
+            demo_tools.publish_now_button(entry.demo_id, watch)
 
 
-async def _slideshow_lists(reload) -> None:
-    """The Weekly slideshow (#150): to finish (in the TikTok app, or by hand),
-    Scheduled, and lately posted."""
-    found = await api.slideshow_lists(token())
-    ui.label("Weekly slideshow").classes("text-h5")
-    ui.label("To post today: Weekly slideshow").classes("text-h6")
-    if not found["to_finish"]:
-        ui.label("No slideshow to post right now.").mark("no-slideshow-to-post")
-    for slideshow in found["to_finish"]:
-        SlideshowCard(slideshow, reload)
-    if found["scheduled"]:
-        ui.label("Scheduled: Weekly slideshow").classes("text-h6")
-        for slideshow in found["scheduled"]:
-            SlideshowCard(slideshow, reload)
-    if found["posted"]:
-        ui.label("Posted: Weekly slideshow").classes("text-h6")
-        for slideshow in found["posted"]:
-            with (
-                ui.row()
-                .classes("items-center gap-2")
-                .mark(f"slideshow-posted-{slideshow['id']}")
+def _day_cards(entries: list[Entry], *, demo: bool, watch) -> None:
+    today = datetime.now(BRUSSELS).date()
+    days: dict[Any, list[Entry]] = {}
+    for entry in entries:
+        days.setdefault(entry.moment.date(), []).append(entry)
+    for day, on_day in days.items():
+        card = ui.card().tight().classes("w-full overflow-hidden")
+        if day == today:
+            card.mark("today-card")
+        with card, ui.row().classes("w-full no-wrap gap-0 items-stretch"):
+            date_block(on_day[0].moment.isoformat(), today=day == today)
+            with ui.column().classes("grow gap-0 min-w-0"):
+                for index, entry in enumerate(on_day):
+                    _entry_row(entry, first=index == 0, demo=demo, watch=watch)
+
+
+# Counts and the published grid
+
+
+def _count(number: int, label: str, marker: str, *, red: bool = False) -> None:
+    with (
+        ui.card()
+        .classes(
+            "grow basis-0 min-w-[150px] gap-0 px-4 py-3"
+            + (" border-t-4 border-[#e00020]" if red and number else "")
+        )
+        .mark(marker)
+    ):
+        ui.label(str(number)).classes("text-3xl font-semibold")
+        ui.label(label).classes("text-caption text-grey-8")
+
+
+def _published_tile(
+    channel: str,
+    medium: dict[str, Any] | None,
+    title: str,
+    when: str | None,
+    url: str | None,
+    marker: str,
+) -> None:
+    with ui.column().classes("gap-1 w-40").mark(marker):
+        with ui.element("div").classes("relative"):
+            _thumbnail(medium, "w-40 h-40")
+            with ui.row().classes("absolute left-1 bottom-1"):
+                _tag(channel)
+        ui.label(title).classes("text-sm font-medium leading-tight")
+        with ui.row().classes("items-center gap-2"):
+            if when:
+                ui.label(local(when).strftime("%d/%m %H:%M")).classes("text-caption")
+            if url:
+                link = ui.link("View", url, new_tab=True).classes("text-caption")
+                if channel == "instagram":
+                    link.mark("instagram-link")
+
+
+def _published_grid(found: dict[str, Any], slideshows: dict[str, Any]) -> int:
+    """The posts published lately on every channel, newest first."""
+    tiles = [
+        (
+            post["posted_at"] or "",
+            "instagram",
+            post["chosen"],
+            post["title"] or "",
+            post["published_url"],
+            f"published-{post['id']}",
+        )
+        for post in found["published"]
+    ]
+    tiles += [
+        (
+            post["tiktok"]["posted_at"] or "",
+            "tiktok",
+            {"id": post["tiktok"]["medium_id"], "kind": "video"},
+            post["title"] or "",
+            post["tiktok"]["published_url"],
+            f"tiktok-published-{post['id']}",
+        )
+        for post in found["tiktok_published"]
+    ]
+    tiles += [
+        (
+            slideshow["posted_at"] or "",
+            "slideshow",
+            slideshow["photos"][0]["medium"] if slideshow["photos"] else None,
+            slideshow["title"] or "",
+            None,
+            f"slideshow-posted-{slideshow['id']}",
+        )
+        for slideshow in slideshows["posted"]
+    ]
+    if tiles:
+        _heading("Published lately")
+        with ui.row().classes("w-full gap-3"):
+            for when, channel, medium, title, url, marker in sorted(
+                tiles, key=lambda tile: tile[0], reverse=True
             ):
-                ui.icon("check_circle", color="dark")
-                ui.label(slideshow["title"] or "").classes("font-medium")
-                ui.label(shown(slideshow["posted_at"])).classes("text-caption")
+                _published_tile(channel, medium, title, when or None, url, marker)
+    return len(tiles)
+
+
+def _heading(text: str) -> None:
+    ui.label(text).classes(
+        "text-sm font-semibold uppercase tracking-wider text-grey-7 mt-4"
+    )
+
+
+def _notice(text: str, marker: str) -> None:
+    with ui.row().classes("items-center gap-2 no-wrap").mark(marker):
+        ui.icon("info", color="dark")
+        ui.label(text).classes("text-caption")
 
 
 def register() -> None:
@@ -270,41 +470,68 @@ def register() -> None:
         @ui.refreshable
         async def lists() -> None:
             found = await api.scheduled_posts(token())
+            slideshows = await api.slideshow_lists(token())
             demo = await demo_tools.is_on()
+            entries = _entries(found, slideshows, lists.refresh)
+            today = datetime.now(BRUSSELS).date()
+            by_hand = (
+                len(found["to_post"])
+                + len(found["tiktok_to_post"])
+                + len(slideshows["to_finish"])
+            )
+            published = (
+                len(found["published"])
+                + len(found["tiktok_published"])
+                + len(slideshows["posted"])
+            )
+            with ui.row().classes("w-full gap-3"):
+                _count(by_hand, "To post by hand", "count-by-hand", red=True)
+                _count(
+                    sum(entry.moment.date() == today for entry in entries),
+                    "Going out today",
+                    "count-today",
+                )
+                _count(len(entries), "Scheduled", "count-scheduled")
+                _count(published, "Published lately", "count-published")
+
             notice = channel_notice(found["channel"])
             if notice:
-                with (
-                    ui.row()
-                    .classes("items-center gap-2 no-wrap")
-                    .mark("channel-notice")
-                ):
-                    ui.icon("info", color="dark")
-                    ui.label(notice)
-            ui.label("To post today").classes("text-h6")
-            ui.label(
-                "Posts whose Posting time has come that weren't published "
-                "automatically: download the photo or video, copy the caption, "
-                "post it on Instagram, then press Posted."
-            ).classes("text-caption")
-            if not found["to_post"]:
-                ui.label("Nothing to post right now.").mark("nothing-to-post")
+                _notice(notice, "channel-notice")
+            if not found["tiktok_automatic"]:
+                _notice(
+                    found["tiktok_error"]
+                    or "TikTok isn't connected (Social media screen): publish the "
+                    "videos yourself, then press Posted.",
+                    "tiktok-notice",
+                )
+
+            _heading("To post today")
+            if not by_hand:
+                ui.label("Nothing to post right now.").classes("text-caption").mark(
+                    "nothing-to-post"
+                )
+            else:
+                ui.label(
+                    "Their Posting time has come but they weren't published "
+                    "automatically: download the photo or video, copy the caption, "
+                    "post it yourself, then press Posted."
+                ).classes("text-caption")
             for post in found["to_post"]:
                 _to_post_card(post, lists.refresh)
-            ui.label("Scheduled").classes("text-h6")
-            if not found["scheduled"]:
-                ui.label("No Scheduled posts.")
-            for post in found["scheduled"]:
-                SuggestionCard(post, lists.refresh)
-                if demo:
-                    demo_tools.publish_now_button(post["id"], watch)
-            if found["published"]:
-                ui.label("Published").classes("text-h6")
-                for post in found["published"]:
-                    _published_row(post)
-            _tiktok_lists(found, lists.refresh)
-            if demo:
-                _demo_tiktok(found, watch)
-            await _slideshow_lists(lists.refresh)
+            for post in found["tiktok_to_post"]:
+                _tiktok_to_post_card(post, lists.refresh)
+            for slideshow in slideshows["to_finish"]:
+                SlideshowCard(slideshow, lists.refresh)
+
+            _heading("Scheduled")
+            if not entries:
+                ui.label("No Scheduled posts.").classes("text-caption").mark(
+                    "nothing-scheduled"
+                )
+            _day_cards(entries, demo=demo, watch=watch)
+
+            _published_grid(found, slideshows)
 
         watch = demo_tools.watcher(lists.refresh)
-        await lists()
+        with ui.column().classes("w-full max-w-5xl gap-3"):
+            await lists()
