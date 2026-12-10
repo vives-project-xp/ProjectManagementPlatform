@@ -547,7 +547,8 @@ Newest first. "Live" means deployed to the VIVES VM by the Deploy workflow. "Mig
 | Fixed | **R33:** missing spaces after full stops and commas in the AI's text are put back; the AI is asked for normal spacing | | #202 |
 | Fixed | **R34, security:** protected files are never kept by the browser (a removed Client saw a cached Chat photo); every route checked; a test guards that every new route needs a login | | #203 |
 | Fixed | **R35, security audit:** Guest rows end when someone joins the team or follows the Project (migration `0040`); Edit can't lose to a post being sent; R33 keeps *www.VIVES.be*; no off-site link after login; notifications count only your own Chats | | #206 |
-| Fixed | **R36:** the AI's extra emoji (more than 2) are dropped instead of refusing the whole answer | | |
+| Fixed | **R36:** the AI's extra emoji (more than 2) are dropped instead of refusing the whole answer | | #207 |
+| Fixed | **Test:** the archived-chat test compares the deletion day in Belgian time, so CI no longer fails between midnight in Belgium and midnight UTC | | |
 | Docs | **Reproducible documentation for the final deliverable:** a new README landing page with screenshots, quick start and an index of every document; `docs/installation.md` (local run, tests, a fresh server with the self-hosted runner, every setting, every account, troubleshooting), `docs/user-guide.md` (per Role), `docs/architecture.md` (block and deployment diagrams like the course guide's Appendix A) and `docs/development-process.md`; `.env.example` gained `SITE_URL`, `BACKUP_PATH`, `COMPOSE_FILE`, `VAPID_*` and `DEMO_TOOLS`; stale Test login, Programme and bare-IP references fixed in `authentik.md`, `backups.md`, `tiktok.md` and ADR 0001/0006 | | #187 |
 
 ### 2026-12-03
