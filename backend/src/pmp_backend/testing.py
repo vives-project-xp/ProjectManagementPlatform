@@ -477,6 +477,8 @@ class FakeTikTok:
         # `fetch` (if set) gets each photo link, the way TikTok downloads it.
         self.inbox: list[tuple[list[str], str, str]] = []
         self.fetch: Callable[[str], None] | None = None
+        # Videos sent to the inbox (R25): their files.
+        self.video_inbox: list[str] = []
         self.publish_failures = 0
         self.info = CreatorInfo(
             nickname="VIVES test",
@@ -528,6 +530,16 @@ class FakeTikTok:
             raise ChannelError("TikTok answered 500: Fake failure")
         self.posts.append(FakeTikTokPost(access_token, str(video), post))
         return ""
+
+    def send_video_to_inbox(self, access_token: str, video: Path) -> str:
+        assert video.is_file(), video
+        if self.failing:
+            raise ChannelError("TikTok can't be reached: fake")
+        if self.publish_failures > 0:
+            self.publish_failures -= 1
+            raise ChannelError("TikTok answered 500: Fake failure")
+        self.video_inbox.append(str(video))
+        return f"video-inbox-{len(self.video_inbox)}"
 
     def send_photos_to_inbox(
         self, access_token: str, photo_urls: list[str], title: str, caption: str

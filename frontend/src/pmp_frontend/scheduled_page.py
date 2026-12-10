@@ -151,8 +151,10 @@ def channel_notice(channel: dict[str, Any]) -> str | None:
 
 def _tiktok_to_post_card(post: dict[str, Any], reload) -> None:
     """A TikTok video whose Posting time has come and that wasn't published
-    automatically (#147): download it, copy the caption, post it by hand."""
+    automatically (#147): download it, copy the caption, post it by hand; or
+    (R25) one in the TikTok inbox: add sound and post it in the app."""
     tiktok = post["tiktok"]
+    in_inbox = tiktok["state"] == "in_inbox"
 
     async def posted() -> None:
         if not await confirm(f"Did you post {post['title']} on TikTok?", "Posted"):
@@ -176,12 +178,21 @@ def _tiktok_to_post_card(post: dict[str, Any], reload) -> None:
             ui.label(f"Posting time {shown(tiktok['scheduled_for'])}").classes(
                 "text-caption"
             )
+        if in_inbox:
+            with ui.row().classes("items-center gap-2 no-wrap").mark("tiktok-in-inbox"):
+                ui.icon("inbox", color="primary")
+                ui.label(
+                    "In the TikTok inbox: open TikTok on the VIVES account, open "
+                    "the video from your inbox, add sound or music, paste the "
+                    "caption, choose who can see it and post it; then press Posted."
+                )
         ui.label(post["title"]).classes("font-medium")
         ui.label(post["caption"]).classes("whitespace-pre-wrap")
-        ui.label(
-            "Who can see it: "
-            + PRIVACY.get(tiktok["privacy_level"], tiktok["privacy_level"])
-        ).classes("text-caption")
+        if not in_inbox:
+            ui.label(
+                "Who can see it: "
+                + PRIVACY.get(tiktok["privacy_level"], tiktok["privacy_level"])
+            ).classes("text-caption")
         if tiktok["error"]:
             with ui.row().classes("items-center gap-2 no-wrap").mark("tiktok-error"):
                 ui.icon("warning", color="primary")
@@ -285,8 +296,12 @@ def _entries(found: dict[str, Any], slideshows: dict[str, Any], reload) -> list[
             post["title"] or "",
             post["project"]["title"],
             "Scheduled · "
-            + PRIVACY.get(
-                post["tiktok"]["privacy_level"], post["tiktok"]["privacy_level"]
+            + (
+                "to the inbox"
+                if post["tiktok"]["to_inbox"]
+                else PRIVACY.get(
+                    post["tiktok"]["privacy_level"], post["tiktok"]["privacy_level"]
+                )
             ),
             f"tiktok-scheduled-{post['id']}",
             _pulling_back(

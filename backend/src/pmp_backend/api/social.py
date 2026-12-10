@@ -469,8 +469,12 @@ class SuggestionOut(BaseModel):
 
 
 class TikTokPostOut(BaseModel):
-    # "scheduled", "published", "to_post_by_hand" or "posted_by_hand".
+    # "scheduled", "published", "in_inbox" (R25), "to_post_by_hand" or
+    # "posted_by_hand".
     state: str
+    # To the TikTok inbox (R25): sound, caption and who can see it are added
+    # in the app; privacy_level is then "".
+    to_inbox: bool
     scheduled_for: datetime | None
     # Who can see it (TikTok's name, e.g. "SELF_ONLY") and the reviewer's
     # other choices.
@@ -495,6 +499,7 @@ def _tiktok_out(post) -> TikTokPostOut | None:
         return None
     return TikTokPostOut(
         state=post.state,
+        to_inbox=post.to_inbox,
         scheduled_for=post.scheduled_for,
         privacy_level=post.privacy_level,
         allow_comment=post.allow_comment,
@@ -650,6 +655,8 @@ class PostIn(BaseModel):
     allow_comment: bool = True
     allow_duet: bool = False
     allow_stitch: bool = False
+    # To the TikTok inbox instead (R25): no privacy level needed.
+    to_inbox: bool = False
 
 
 @router.post("/post-suggestions/{suggestion_id}/post")
@@ -668,6 +675,7 @@ def post_suggestion(
             allow_comment=body.allow_comment,
             allow_duet=body.allow_duet,
             allow_stitch=body.allow_stitch,
+            to_inbox=body.to_inbox,
         )
     posting.post(session, user, suggestion_id, tiktok=choice)
     return _one(session, suggestion_id)

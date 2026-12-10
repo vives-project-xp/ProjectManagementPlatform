@@ -16,6 +16,18 @@ Numbers like #24 are GitHub issues or pull requests on [vives-project-xp/Project
 
 Newest first. Each request has the same four parts: **Before**, **Asked**, **Changed**, **Where**.
 
+### R25. TikTok videos to the inbox, to add sound or music (2026-12-10)
+
+**Before.** A video ticked **Also on TikTok** was posted straight on TikTok (Direct Post) with its own sound; only the Weekly slideshow went to the TikTok inbox for a song.
+
+**Asked.** *"also do the inbox for videos, so also non slideshows so we can add sound or music if we want to"*.
+
+**Changed.**
+- Under **Also on TikTok** a switch **Send it to the TikTok inbox: add sound or music in the app and post it there**. Then who can see it and the interaction switches aren't asked (they're chosen in the app), so the Fill in first popup doesn't ask for them.
+- At its Posting time the video is uploaded to the account's TikTok inbox and waits on **To post today** (*In the TikTok inbox*: add sound, paste the caption, choose who can see it, post, press **Posted**). Scheduled posts shows it as *Scheduled · to the inbox*.
+
+**Where.** Alembic `0039` (`tiktok_posts.to_inbox`, state `in_inbox`), `services/tiktok.py` (`send_video_to_inbox`), `services/tiktok_posts.py`, `api/social.py`, `testing.FakeTikTok`; frontend `review_page.py`, `scheduled_page.py`, `social_page.py`; `docs/tiktok.md`.
+
 ### R24. Scheduled posts in day cards, like Planning (2026-12-10)
 
 **Before.** Scheduled posts was a long list of big cards and loose lines per channel (Instagram, then TikTok, then the Weekly slideshow), each with its own To post today / Scheduled / Published headings.
@@ -386,7 +398,8 @@ Newest first. "Live" means deployed to the VIVES VM by the Deploy workflow. "Mig
 | Changed | **R23, popup for empty required fields** on Post (photo/video, title, caption, who can see it on TikTok) and on the slideshow's Post | | #185 |
 | Changed | **R24, Scheduled posts in day cards** like Planning: counts, To post today, every channel per day, published photo grid | | #186 |
 | Fixed | **R24 follow-up:** long titles in Published lately ran into the next tile; now they break inside the tile, at most two lines, the whole title on hover | | #188 |
-| Added | **Slideshow demo buttons** (only with `DEMO_TOOLS=true`): *Make the slideshow now* on Post suggestions puts this week's Weekly slideshow together from the Posted suggestions without waiting for the Slideshow cut-off (one still in Review is made again); *Send now (demo)* on Scheduled posts sends a Posted slideshow to the TikTok inbox within a minute | | |
+| Added | **Slideshow demo buttons** (only with `DEMO_TOOLS=true`): *Make the slideshow now* on Post suggestions puts this week's Weekly slideshow together from the Posted suggestions without waiting for the Slideshow cut-off (one still in Review is made again); *Send now (demo)* on Scheduled posts sends a Posted slideshow to the TikTok inbox within a minute | | #189 |
+| Changed | **R25, TikTok videos to the inbox:** a switch under Also on TikTok sends the video to the TikTok app's inbox to add sound or music there; it waits on To post today until Posted (Alembic `0039`) | | |
 | Docs | **Reproducible documentation for the final deliverable:** a new README landing page with screenshots, quick start and an index of every document; `docs/installation.md` (local run, tests, a fresh server with the self-hosted runner, every setting, every account, troubleshooting), `docs/user-guide.md` (per Role), `docs/architecture.md` (block and deployment diagrams like the course guide's Appendix A) and `docs/development-process.md`; `.env.example` gained `SITE_URL`, `BACKUP_PATH`, `COMPOSE_FILE`, `VAPID_*` and `DEMO_TOOLS`; stale Test login, Programme and bare-IP references fixed in `authentik.md`, `backups.md`, `tiktok.md` and ADR 0001/0006 | | #187 |
 
 ### 2026-12-03

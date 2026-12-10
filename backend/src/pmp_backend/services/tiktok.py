@@ -102,6 +102,13 @@ class TikTok(Protocol):
         ChannelError on failure."""
         ...
 
+    def send_video_to_inbox(self, access_token: str, video: Path) -> str:
+        """Upload the video file to the account's TikTok inbox (upload mode,
+        R25): a person adds sound or music, the caption and who can see it in
+        the app, and posts it. Waits until it is in the inbox; the publish id.
+        ChannelError on failure."""
+        ...
+
     def send_photos_to_inbox(
         self, access_token: str, photo_urls: list[str], title: str, caption: str
     ) -> str:
@@ -265,11 +272,7 @@ class HttpTikTok:
             raise ChannelError("TikTok gave no creator info.") from error
 
     def publish_video(self, access_token: str, video: Path, post: VideoPost) -> str:
-        size = video.stat().st_size
-        if size <= SINGLE_UPLOAD_BYTES:
-            chunk, count = size, 1
-        else:
-            chunk, count = CHUNK_BYTES, size // CHUNK_BYTES
+        source = _source(video)
         started = self._post(
             "/v2/post/publish/video/init/",
             access_token,
@@ -281,43 +284,22 @@ class HttpTikTok:
                     "disable_duet": not post.allow_duet,
                     "disable_stitch": not post.allow_stitch,
                 },
-                "source_info": {
-                    "source": "FILE_UPLOAD",
-                    "video_size": size,
-                    "chunk_size": chunk,
-                    "total_chunk_count": count,
-                },
+                "source_info": source,
             },
         )
-        try:
-            publish_id, upload_url = started["publish_id"], started["upload_url"]
-        except KeyError as error:
-            raise ChannelError("TikTok gave no upload address.") from error
-        with video.open("rb") as file:
-            for number in range(count):
-                start = number * chunk
-                # The last piece takes the rest of the file.
-                end = size - 1 if number == count - 1 else start + chunk - 1
-                file.seek(start)
-                piece = file.read(end - start + 1)
-                try:
-                    uploaded = httpx.put(
-                        upload_url,
-                        content=piece,
-                        headers={
-                            "Content-Type": "video/mp4",
-                            "Content-Range": f"bytes {start}-{end}/{size}",
-                        },
-                        timeout=PROCESSING_SECONDS,
-                    )
-                except httpx.HTTPError as error:
-                    raise ChannelError(f"The video upload failed: {error}") from error
-                if uploaded.status_code >= 400:
-                    raise ChannelError(
-                        f"The video upload failed: {uploaded.status_code} "
-                        f"{uploaded.text[:200]}"
-                    )
+        publish_id = _upload(started, video, source)
         return self._wait_until_posted(access_token, publish_id)
+
+    def send_video_to_inbox(self, access_token: str, video: Path) -> str:
+        source = _source(video)
+        started = self._post(
+            "/v2/post/publish/inbox/video/init/",
+            access_token,
+            {"source_info": source},
+        )
+        publish_id = _upload(started, video, source)
+        self._wait_until_posted(access_token, publish_id, inbox=True)
+        return publish_id
 
     def send_photos_to_inbox(
         self, access_token: str, photo_urls: list[str], title: str, caption: str
@@ -370,3 +352,55 @@ class HttpTikTok:
             if time.monotonic() > deadline:
                 raise ChannelError("TikTok took too long to process the video.")
             time.sleep(POLL_SECONDS)
+
+
+def _source(video: Path) -> dict:
+    """The FILE_UPLOAD source info: one piece up to 64 MB, else 10 MB pieces
+    (the last one takes the rest)."""
+    size = video.stat().st_size
+    if size <= SINGLE_UPLOAD_BYTES:
+        chunk, count = size, 1
+    else:
+        chunk, count = CHUNK_BYTES, size // CHUNK_BYTES
+    return {
+        "source": "FILE_UPLOAD",
+        "video_size": size,
+        "chunk_size": chunk,
+        "total_chunk_count": count,
+    }
+
+
+def _upload(started: dict, video: Path, source: dict) -> str:
+    """Upload the video in its pieces to the address an init call gave; the
+    publish id."""
+    try:
+        publish_id, upload_url = started["publish_id"], started["upload_url"]
+    except KeyError as error:
+        raise ChannelError("TikTok gave no upload address.") from error
+    size, chunk = source["video_size"], source["chunk_size"]
+    count = source["total_chunk_count"]
+    with video.open("rb") as file:
+        for number in range(count):
+            start = number * chunk
+            # The last piece takes the rest of the file.
+            end = size - 1 if number == count - 1 else start + chunk - 1
+            file.seek(start)
+            piece = file.read(end - start + 1)
+            try:
+                uploaded = httpx.put(
+                    upload_url,
+                    content=piece,
+                    headers={
+                        "Content-Type": "video/mp4",
+                        "Content-Range": f"bytes {start}-{end}/{size}",
+                    },
+                    timeout=PROCESSING_SECONDS,
+                )
+            except httpx.HTTPError as error:
+                raise ChannelError(f"The video upload failed: {error}") from error
+            if uploaded.status_code >= 400:
+                raise ChannelError(
+                    f"The video upload failed: {uploaded.status_code} "
+                    f"{uploaded.text[:200]}"
+                )
+    return publish_id

@@ -693,7 +693,8 @@ class TikTokPost(Base):
     __tablename__ = "tiktok_posts"
     __table_args__ = (
         CheckConstraint(
-            "state IN ('scheduled', 'published', 'to_post_by_hand', 'posted_by_hand')",
+            "state IN ('scheduled', 'published', 'in_inbox', 'to_post_by_hand', "
+            "'posted_by_hand')",
             name="ck_tiktok_posts_state",
         ),
     )
@@ -712,6 +713,9 @@ class TikTokPost(Base):
     allow_comment: Mapped[bool] = mapped_column(default=True)
     allow_duet: Mapped[bool] = mapped_column(default=False)
     allow_stitch: Mapped[bool] = mapped_column(default=False)
+    # To the TikTok inbox instead of Direct Post (R25): a person adds sound or
+    # music in the app and posts it there; then who can see it is chosen there.
+    to_inbox: Mapped[bool] = mapped_column(default=False, server_default=false())
     # Its place in TikTok's line and the Posting time it got.
     queued_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     scheduled_for: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
