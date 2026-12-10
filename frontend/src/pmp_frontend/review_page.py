@@ -40,6 +40,15 @@ TIKTOK_STATES = {
 MUSIC_USAGE = "https://www.tiktok.com/legal/page/global/music-usage-confirmation/en"
 
 
+def goes_to(tiktok: dict[str, Any] | None) -> str:
+    """The "Goes to" line above Post (R26), from the TikTok tick and switch."""
+    if tiktok is None or not tiktok["tick"].value:
+        return "Goes to: Instagram"
+    if tiktok["inbox"].value:
+        return "Goes to: Instagram + the TikTok inbox (add sound in the app)"
+    return "Goes to: Instagram + TikTok (posted directly)"
+
+
 def tiktok_text(post: dict[str, Any]) -> str:
     """Where the suggestion's TikTok video stands, e.g. "scheduled for …"."""
     return TIKTOK_STATES.get(post["state"], post["state"]).format(
@@ -384,6 +393,8 @@ class SuggestionCard:
             and self.creator is not None
         ):
             self._tiktok_choices()
+        if suggestion["state"] == "waiting":
+            self._goes_to()
         with ui.row().classes("items-center gap-2"):
             save_button = SaveButton([medium, title, caption], save)
             save_button.button.mark("save-suggestion")
@@ -396,6 +407,15 @@ class SuggestionCard:
                 "refuse-suggestion"
             )
             self._generate_button()
+
+    def _goes_to(self) -> None:
+        """Where Post sends it (R26): Instagram, and TikTok when ticked."""
+        with ui.row().classes("items-center gap-2 no-wrap").mark("goes-to"):
+            ui.icon("send", color="dark")
+            line = ui.label(goes_to(self.tiktok))
+        if self.tiktok is not None:
+            for switch in (self.tiktok["tick"], self.tiktok["inbox"]):
+                switch.on_value_change(lambda: line.set_text(goes_to(self.tiktok)))
 
     def _generate_button(self) -> None:
         ui.button("Generate again", icon="auto_awesome", on_click=self._generate).props(
