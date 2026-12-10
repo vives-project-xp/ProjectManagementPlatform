@@ -3,6 +3,17 @@
 Wekelijkse scrum van het team. De nieuwste week staat bovenaan, de oudste onderaan. Voeg een nieuwe week toe boven de vorige.
 
 ---
+## Scrum 10/12/2026
+
+**vorige keer**
+- authentik zo goed als afgewerkt
+- tiktok en instagram volledig afgewerkt 
+
+  **deze week**
+- programe en year uit de site halen
+- eind poster maken
+- demo oefenen
+- documentatie afwerken
 
 ## Scrum 03/12/2026
 
