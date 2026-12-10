@@ -19,7 +19,7 @@ How to use the Project Management Platform, per Role. Capitalised terms (Project
 | **Superuser** | The person who manages the platform | Everything a Teacher can, plus Users, the Social media settings and VIVES login |
 | **Teacher** | Coaches; every Project's Product Owner is a Teacher | Create and manage Projects and teams, Top 3, planning, Chats, review and post social media content |
 | **Student** | Students of Project Experience | Choose a Top 3, see their Project, write the Weekly update, see the planning, chat |
-| **Client** | Someone outside VIVES the Project is built for | Follow their Projects read-only and talk in their Chats |
+| **Client** | Someone outside VIVES the Project is built for | Follow their Projects read-only, see their planning and talk in their Chats |
 
 ### Logging in
 
@@ -32,6 +32,8 @@ Your session lasts 8 hours. During an update of the platform the login page says
 ### The menu
 
 The menu on the left shows only the screens of your Role; on a small screen it opens with the ☰ button. At the bottom: **My account**, your name and **Log out**. A number next to **Chat(s)** is your Unread count; a red **@** means someone mentioned you.
+
+Dates are typed as **dd/mm/yyyy** and times in **24 hours** (`17:00`); the calendar and clock icons next to a field let you pick them instead. All times are Belgian time.
 
 ### My account
 
@@ -154,7 +156,7 @@ Connecting the platform to VIVES' Authentik and switching it on: see [`authentik
 
 ### Demo tools
 
-Only when the server has `DEMO_TOOLS=true` (temporary, for a live demo): **Make the AI suggestion now** on Post suggestions makes a Weekly update's Post suggestion at once, and **Publish now (demo)** on Scheduled posts publishes a Scheduled post at once, for Teachers and the Superuser.
+Only when the server has `DEMO_TOOLS=true` (temporary, for a live demo): **Make the AI suggestion now** and **Make the slideshow now** on Post suggestions make a Weekly update's Post suggestion or the Weekly slideshow at once, and **Publish now** / **Send now** on Scheduled posts publish a Scheduled post or send the slideshow at once, for Teachers and the Superuser. Each can be pressed once: while the post is on its way the button stays grey.
 
 ## Student
 
@@ -200,7 +202,7 @@ Your Project's Chat, and Chats where you were added as a Guest. See [The Chat](#
 
 ## Client
 
-Menu: **My projects · Chat**.
+Menu: **My projects · Planning · Chat**.
 
 - **My projects** lists the Projects you follow (Archived ones separately), once a Teacher has linked you. Open one to see, read-only: its photo, description, Product Owner, team, Clients, repository link and every Weekly update with its photos and video.
 - **Planning** shows the deadlines and meetings of every Active Project you follow, a card per day (today in red), with each Project's weekly meeting on top.
