@@ -9,8 +9,15 @@ from typing import Any
 from nicegui import ui
 
 from pmp_frontend import api
-from pmp_frontend.shell import ErrorMessage, confirm, date_input, role_page, token
-from pmp_frontend.times import iso_date, local, moment_from
+from pmp_frontend.shell import (
+    ErrorMessage,
+    confirm,
+    date_input,
+    role_page,
+    time_input,
+    token,
+)
+from pmp_frontend.times import clock_time, iso_date, local, moment_from
 
 STAFF = {"superuser", "teacher"}
 WEEKDAYS = [
@@ -86,10 +93,9 @@ async def _deadline_dialog(deadline: Item | None = None) -> dict | None:
         title.classes("w-full").mark("deadline-title")
         with ui.row().classes("w-full"):
             date = date_input("Date", due).mark("deadline-date")
-            time = ui.input(
-                "Time (Belgian time)", value=due.strftime("%H:%M") if due else "23:59"
-            )
-            time.props("type=time stack-label").mark("deadline-time")
+            time = time_input(
+                "Time (Belgian time)", due.strftime("%H:%M") if due else "23:59"
+            ).mark("deadline-time")
         description = ui.textarea(
             "Description (optional)", value=(deadline or {}).get("details") or ""
         )
@@ -124,10 +130,10 @@ async def _meeting_dialog(meeting: Item | None = None) -> dict | None:
         ui.label("Change meeting" if meeting else "New meeting").classes("text-h6")
         date = date_input("Date", start).mark("meeting-date")
         with ui.row().classes("w-full"):
-            starts = ui.input("From", value=start.strftime("%H:%M") if start else "")
-            starts.props("type=time stack-label").mark("meeting-starts")
-            ends = ui.input("Until", value=end.strftime("%H:%M") if end else "")
-            ends.props("type=time stack-label").mark("meeting-ends")
+            starts = time_input("From", start.strftime("%H:%M") if start else "")
+            starts.mark("meeting-starts")
+            ends = time_input("Until", end.strftime("%H:%M") if end else "")
+            ends.mark("meeting-ends")
         place = ui.input(
             "Place (a room or a meeting link)", value=(meeting or {}).get("place") or ""
         )
@@ -170,10 +176,10 @@ async def _slot_dialog(slot: Item | None) -> dict | None:
             label="Every",
         ).mark("slot-weekday")
         with ui.row().classes("w-full"):
-            starts = ui.input("From", value=slot["starts"][:5] if slot else "")
-            starts.props("type=time stack-label").mark("slot-starts")
-            ends = ui.input("Until", value=slot["ends"][:5] if slot else "")
-            ends.props("type=time stack-label").mark("slot-ends")
+            starts = time_input("From", slot["starts"][:5] if slot else "")
+            starts.mark("slot-starts")
+            ends = time_input("Until", slot["ends"][:5] if slot else "")
+            ends.mark("slot-ends")
         place = ui.input(
             "Place (a room or a meeting link)", value=slot["place"] if slot else ""
         )
@@ -181,16 +187,18 @@ async def _slot_dialog(slot: Item | None) -> dict | None:
         error = ErrorMessage()
 
         def save() -> None:
-            if not starts.value or not ends.value:
-                error.show("Choose the times.")
+            start = clock_time(starts.value or "")
+            end = clock_time(ends.value or "")
+            if start is None or end is None:
+                error.show("Choose the times (hh:mm, 24-hour).")
             elif not (place.value or "").strip():
                 error.show("Say where the meeting is.")
             else:
                 dialog.submit(
                     {
                         "weekday": weekday.value,
-                        "starts": starts.value,
-                        "ends": ends.value,
+                        "starts": start,
+                        "ends": end,
                         "place": place.value,
                     }
                 )

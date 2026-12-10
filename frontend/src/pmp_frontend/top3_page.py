@@ -6,7 +6,14 @@ from nicegui import ui
 
 from pmp_frontend import api
 from pmp_frontend.projects_page import add_member_moving_if_confirmed
-from pmp_frontend.shell import ErrorMessage, confirm, date_input, role_page, token
+from pmp_frontend.shell import (
+    ErrorMessage,
+    confirm,
+    date_input,
+    role_page,
+    time_input,
+    token,
+)
 from pmp_frontend.times import moment_from, shown
 
 STAFF = {"superuser", "teacher"}
@@ -185,8 +192,8 @@ def register() -> None:
             status = ui.label().mark("round-status")
             with ui.row().classes("w-full"):
                 date = date_input("Deadline date").mark("deadline-date")
-                time = ui.input("Deadline time (Belgian time)", value="23:59")
-                time.props("type=time stack-label").mark("deadline-time")
+                time = time_input("Deadline time (Belgian time)", "23:59")
+                time.mark("deadline-time")
             error = ErrorMessage()
             with ui.row():
                 set_button = ui.button(on_click=set_deadline).mark("set-deadline")

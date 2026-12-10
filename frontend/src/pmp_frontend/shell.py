@@ -463,6 +463,22 @@ def date_input(label: str, value: datetime | None = None) -> ui.input:
     return field
 
 
+def time_input(label: str, value: str = "") -> ui.input:
+    """A time field that always reads 24-hour hh:mm (R30), with a clock to
+    pick from. The browser's own time field follows the browser's language:
+    2:30 PM in English."""
+    field = ui.input(label, value=value, placeholder="hh:mm").props(
+        'stack-label mask="##:##"'
+    )
+    with ui.menu().props("no-parent-event") as menu:
+        ui.time(mask="HH:mm").bind_value(field).props("format24h")
+        with ui.row().classes("w-full justify-end"):
+            ui.button("Done", on_click=menu.close).props("flat color=dark")
+    with field.add_slot("append"):
+        ui.icon("schedule").classes("cursor-pointer").on("click", menu.open)
+    return field
+
+
 async def missing_fields(missing: list[str]) -> None:
     """A popup naming the required fields that are still empty, so nobody
     misses them (an error line in a long card is easily overlooked)."""
