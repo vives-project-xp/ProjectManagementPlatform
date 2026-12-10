@@ -19,9 +19,14 @@ def in_days(days: int) -> str:
     return (datetime.now(BRUSSELS).date() + timedelta(days=days)).isoformat()
 
 
+def day_first(date: str) -> str:
+    """yyyy-mm-dd as typed in the date fields: dd/mm/yyyy (R29)."""
+    return datetime.fromisoformat(date).strftime("%d/%m/%Y")
+
+
 def fill_deadline(user: User, title: str, date: str) -> None:
     user.find(marker="deadline-title").elements.pop().set_value(title)
-    user.find(marker="deadline-date").elements.pop().set_value(date)
+    user.find(marker="deadline-date").elements.pop().set_value(day_first(date))
 
 
 async def test_teacher_adds_a_deadline_the_student_sees_it(user: User):
@@ -165,7 +170,7 @@ async def test_teacher_adds_a_meeting_on_the_project_page(user: User):
 
     user.find(marker="add-meeting").click()
     await user.should_see(marker="meeting-date", retries=30)
-    user.find(marker="meeting-date").elements.pop().set_value(in_days(1))
+    user.find(marker="meeting-date").elements.pop().set_value(day_first(in_days(1)))
     user.find(marker="meeting-starts").elements.pop().set_value("14:00")
     user.find(marker="meeting-ends").elements.pop().set_value("15:00")
     user.find(marker="meeting-place").elements.pop().set_value("B2.14")

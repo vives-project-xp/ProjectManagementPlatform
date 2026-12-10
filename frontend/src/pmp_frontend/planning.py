@@ -9,8 +9,8 @@ from typing import Any
 from nicegui import ui
 
 from pmp_frontend import api
-from pmp_frontend.shell import ErrorMessage, confirm, role_page, token
-from pmp_frontend.times import local, moment_from
+from pmp_frontend.shell import ErrorMessage, confirm, date_input, role_page, token
+from pmp_frontend.times import iso_date, local, moment_from
 
 STAFF = {"superuser", "teacher"}
 WEEKDAYS = [
@@ -85,8 +85,7 @@ async def _deadline_dialog(deadline: Item | None = None) -> dict | None:
         title = ui.input("Title", value=deadline["title"] if deadline else "")
         title.classes("w-full").mark("deadline-title")
         with ui.row().classes("w-full"):
-            date = ui.input("Date", value=due.strftime("%Y-%m-%d") if due else "")
-            date.props("type=date stack-label").mark("deadline-date")
+            date = date_input("Date", due).mark("deadline-date")
             time = ui.input(
                 "Time (Belgian time)", value=due.strftime("%H:%M") if due else "23:59"
             )
@@ -123,8 +122,7 @@ async def _meeting_dialog(meeting: Item | None = None) -> dict | None:
     end = local(meeting["ends_at"]) if meeting else None
     with ui.dialog() as dialog, ui.card().classes("w-full max-w-md"):
         ui.label("Change meeting" if meeting else "New meeting").classes("text-h6")
-        date = ui.input("Date", value=start.strftime("%Y-%m-%d") if start else "")
-        date.props("type=date stack-label").mark("meeting-date")
+        date = date_input("Date", start).mark("meeting-date")
         with ui.row().classes("w-full"):
             starts = ui.input("From", value=start.strftime("%H:%M") if start else "")
             starts.props("type=time stack-label").mark("meeting-starts")
@@ -206,14 +204,15 @@ async def _slot_dialog(slot: Item | None) -> dict | None:
 async def _skip_dialog(slot: Item) -> str | None:
     with ui.dialog() as dialog, ui.card().classes("w-full max-w-md"):
         ui.label(f"No weekly meeting on (a {slot['weekday_name']})").classes("text-h6")
-        date = ui.input("Date").props("type=date stack-label").mark("skip-date")
+        date = date_input("Date").mark("skip-date")
         error = ErrorMessage()
 
         def save() -> None:
-            if not date.value:
-                error.show("Choose a date.")
+            day = iso_date(date.value or "")
+            if day is None:
+                error.show("Choose a date (dd/mm/yyyy).")
             else:
-                dialog.submit(date.value)
+                dialog.submit(day)
 
         _dialog_buttons(dialog, save, "save-skip")
     result = await dialog
