@@ -130,6 +130,11 @@ async def test_pull_back_from_tiktok_only(
     await ready_to_work(user, "teacher")
     await user.open("/scheduled-posts")
     await user.should_see(marker=f"tiktok-scheduled-{suggestion}")
+    # The video opens big from its thumbnail (R31).
+    [row] = (await api.scheduled_posts(staff))["tiktok_scheduled"]
+    user.find(marker=f"open-medium-{row['tiktok']['medium_id']}").click()
+    await user.should_see(marker="big-video")
+    user.find("Close").click()
 
     user.find(marker=f"tiktok-row-pull-back-{suggestion}").click()
 
