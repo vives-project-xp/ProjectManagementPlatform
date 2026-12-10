@@ -56,19 +56,35 @@ async def suggestion_card(
                 "demo-nothing"
             )
         for update in found:
-            with ui.row().classes("items-center gap-2"):
-                ui.label(update["project"]["title"]).classes("font-medium")
-                ui.label(
-                    f"week until {shown(update['closes_at'])} · "
-                    f"{update['photos']} photo(s), {update['videos']} video(s)"
-                ).classes("text-caption")
+            with _line():
+                with ui.column().classes("gap-0 min-w-0 flex-1"):
+                    ui.label(update["project"]["title"]).classes("font-medium")
+                    ui.label(
+                        f"week until {shown(update['closes_at'])} · "
+                        f"{update['photos']} photo(s), {update['videos']} video(s)"
+                    ).classes("text-caption")
                 ui.button(
                     "Make the AI suggestion now",
                     icon="auto_awesome",
                     on_click=lambda update=update: make(update),
-                ).props("dense").mark(f"demo-make-{update['id']}")
+                ).props("dense no-wrap").classes(BUTTON).mark(
+                    f"demo-make-{update['id']}"
+                )
         if slideshow_made is not None:
             _slideshow_row(slideshow_made)
+
+
+# The Demo card's buttons: one line each, all as wide (under the text on a
+# phone).
+BUTTON = "shrink-0 w-full sm:w-72"
+
+
+def _line() -> ui.row:
+    """One line of the Demo card: what it is on the left, its button always on
+    the right (R37)."""
+    return ui.row().classes(
+        "w-full items-center justify-between flex-wrap sm:flex-nowrap gap-2"
+    )
 
 
 def _slideshow_row(made: Callable[[], Any]) -> None:
@@ -85,15 +101,16 @@ def _slideshow_row(made: Callable[[], Any]) -> None:
         made()
 
     ui.separator()
-    with ui.row().classes("items-center gap-2"):
-        ui.label("Weekly slideshow").classes("font-medium")
-        ui.label(
-            "Put it together now from this week's Posted suggestions, instead of "
-            "at the Slideshow cut-off."
-        ).classes("text-caption")
+    with _line():
+        with ui.column().classes("gap-0 min-w-0 flex-1"):
+            ui.label("Weekly slideshow").classes("font-medium")
+            ui.label(
+                "Put it together now from this week's Posted suggestions, instead "
+                "of at the Slideshow cut-off."
+            ).classes("text-caption")
         ui.button("Make the slideshow now", icon="collections", on_click=make).props(
-            "dense"
-        ).mark("demo-make-slideshow")
+            "dense no-wrap"
+        ).classes(BUTTON).mark("demo-make-slideshow")
 
 
 def watcher(reload: Callable[[], Any]) -> Callable[[], None]:

@@ -16,6 +16,16 @@ Numbers like #24 are GitHub issues or pull requests on [vives-project-xp/Project
 
 Newest first. Each request has the same four parts: **Before**, **Asked**, **Changed**, **Where**.
 
+### R37. Demo card buttons in one column (2026-12-11)
+
+**Before.** On the Demo card each button followed its text, so one sat under its Project and the next one at the right of it, depending on the length of the text.
+
+**Asked.** *"buttons niet geordend, fix dit, ene is rechterkant, niet goed"*.
+
+**Changed.** Every line of the Demo card has its text on the left and its button on the right, all buttons as wide and on one line; on a phone the button goes under its text, full width.
+
+**Where.** Frontend `demo_tools.py`.
+
 ### R36. Extra emoji are dropped instead of refused (2026-12-10)
 
 **Before.** The school's AI often put 3 or more emoji in a post. The check refused the whole answer every time (*"Try 1 of 3 didn't work (The AI's answer broke the rules: at most 2 emoji.)"*), so some Post suggestions never got made.
@@ -549,6 +559,7 @@ Newest first. "Live" means deployed to the VIVES VM by the Deploy workflow. "Mig
 | Fixed | **R35, security audit:** Guest rows end when someone joins the team or follows the Project (migration `0040`); Edit can't lose to a post being sent; R33 keeps *www.VIVES.be*; no off-site link after login; notifications count only your own Chats | | #206 |
 | Fixed | **R36:** the AI's extra emoji (more than 2) are dropped instead of refusing the whole answer | | #207 |
 | Fixed | **Test:** the archived-chat tests (backend and frontend) compare the deletion day in Belgian time, so CI no longer fails between midnight in Belgium and midnight UTC | | #208, #209 |
+| Changed | **R37:** the Demo card's buttons line up on the right, one line each, under the text on a phone | | |
 | Docs | **Reproducible documentation for the final deliverable:** a new README landing page with screenshots, quick start and an index of every document; `docs/installation.md` (local run, tests, a fresh server with the self-hosted runner, every setting, every account, troubleshooting), `docs/user-guide.md` (per Role), `docs/architecture.md` (block and deployment diagrams like the course guide's Appendix A) and `docs/development-process.md`; `.env.example` gained `SITE_URL`, `BACKUP_PATH`, `COMPOSE_FILE`, `VAPID_*` and `DEMO_TOOLS`; stale Test login, Programme and bare-IP references fixed in `authentik.md`, `backups.md`, `tiktok.md` and ADR 0001/0006 | | #187 |
 
 ### 2026-12-03
