@@ -450,18 +450,6 @@ async def planning_card(project: dict[str, Any], *, editable: bool) -> None:
         await content()
 
 
-async def my_planning_card(load: Callable[[], Awaitable[dict]] | None = None) -> None:
-    """A Project's planning, read-only (the Student's own by default); `load`
-    fetches another Project's (a Client's followed Project)."""
-    planning = await (load() if load else api.my_planning(token()))
-    with ui.card().classes("w-full").mark("my-planning"):
-        ui.label("Planning").classes("text-h6")
-        today_banner(planning["items"], show_project=False)
-        if planning["weekly_slot"]:
-            ui.label(_slot_text(planning["weekly_slot"])).mark("weekly-slot")
-        _item_lists(planning["items"], lambda item: _item_row(item, show_project=False))
-
-
 # The Planning screen's day cards (R21): a calendar sheet per day (today in
 # red), then each item with its time, a Meeting/Deadline tag, place and Project.
 
@@ -591,11 +579,51 @@ async def _student_planning() -> None:
         _day_cards(planning["items"], lambda item: (None, None))
 
 
+async def _client_planning() -> None:
+    """The planning of every Active Project a Client follows (R28), read-only,
+    in the same day cards as the Student's."""
+    ui.label("Planning").classes("text-h4")
+    followed = [
+        project
+        for project in await api.my_projects(token())
+        if project["status"] == "active"
+    ]
+    # A deadline for every Project comes with each Project: show it once.
+    items: dict[tuple[str, int, str], Item] = {}
+    slots = []
+    for project in followed:
+        planning = await api.followed_planning(token(), project["id"])
+        for item in planning["items"]:
+            items.setdefault((item["kind"], item["id"], item["starts_at"]), item)
+        if planning["weekly_slot"]:
+            slots.append((project["title"], planning["weekly_slot"]))
+    with ui.column().classes("w-full max-w-4xl gap-3").mark("planning"):
+        if not followed:
+            ui.label(
+                "The planning of the Projects you follow appears here once a "
+                "Teacher links you to them."
+            ).classes("text-caption")
+            return
+        for title, slot in slots:
+            with ui.row().classes("items-center gap-2 no-wrap"):
+                ui.icon("event_repeat", color="primary")
+                ui.label(f"{title}: {_slot_text(slot)}").classes("font-medium").mark(
+                    "weekly-slot"
+                )
+            for day in slot["skipped"]:
+                ui.label(_skipped_text(day)).classes("text-caption")
+        ordered = sorted(items.values(), key=lambda item: local(item["starts_at"]))
+        _day_cards(ordered, lambda item: (None, None))
+
+
 def register() -> None:
-    @role_page("/planning", "Planning", STAFF | {"student"})
+    @role_page("/planning", "Planning", STAFF | {"student", "client"})
     async def planning_page(user: api.CurrentUser) -> None:
         if user.role == "student":
             await _student_planning()
+            return
+        if user.role == "client":
+            await _client_planning()
             return
 
         @ui.refreshable
