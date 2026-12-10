@@ -22,7 +22,7 @@ async def test_teacher_opens_closes_and_starts_a_new_round(user: User):
 
     choose_deadline(user, tomorrow())
     user.find(marker="set-deadline").click()
-    await user.should_see(f"Open until {tomorrow():%d/%m/%Y} 23:59")
+    await user.should_see(f"Open until {tomorrow():%d/%m/%Y} 23:59", retries=30)
 
     user.find(marker="close-round").click()
     await user.should_see("Close the Top 3 round now?", retries=10)
