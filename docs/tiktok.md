@@ -76,6 +76,13 @@ Either way, **Posted** only works after ticking *"I listened to the song and pos
 
 **Verified URL prefix.** TikTok only downloads photos from a verified address. Once `PUBLIC_MEDIA_URL` is set, add the URL prefix `<PUBLIC_MEDIA_URL>/social/` in the developer portal (Content Posting API), and put the file name and content TikTok gives in `TIKTOK_VERIFICATION_FILE` and `TIKTOK_VERIFICATION_CONTENT`; the backend serves it at that prefix. Recreate the backend, then press Verify.
 
+**What the inbox needs (first real try, 2026-12-10).** Both the Weekly slideshow and videos sent to the inbox (R25) worked end to end once these were in place:
+
+- The TikTok account must be **logged in on the TikTok mobile app**, with an up-to-date version. An account only ever used in a browser gets `app_version_check_failed` ("update their TikTok to the latest version"); the inbox only exists in the app. Switch on automatic app updates on that phone.
+- Photos above 1080p are refused (`picture_size_check_failed`), so the slideshow's Publish links serve each photo fitted in 1080 x 1920. Instagram still gets the original.
+- A Deploy restarts the backend: if TikTok downloads the photos during those 1-2 minutes it gets `photo_pull_failed`; the retry 10 minutes later (or *Send now (demo)*) works.
+- **Public without the audit:** in the inbox, the person posting in the app chooses who can see it, and *Everyone* was available for the public account, before TikTok's audit (#152). Only Direct Post stays limited to private accounts until the audit.
+
 ## TikTok alerts (staff)
 
 When the Weekly slideshow needs someone, every Teacher and the Superuser get a **TikTok alert** (#151):
