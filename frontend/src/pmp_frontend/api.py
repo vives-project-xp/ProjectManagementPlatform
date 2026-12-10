@@ -1173,6 +1173,17 @@ async def demo_publish_now(token: str, suggestion_id: int) -> None:
     )
 
 
+async def demo_make_slideshow(token: str) -> dict[str, Any]:
+    """This week's Weekly slideshow now, from the Posted suggestions."""
+    return await _request("POST", "/api/demo/slideshow", token=token)
+
+
+async def demo_publish_slideshow_now(token: str, slideshow_id: int) -> None:
+    await _response(
+        "POST", f"/api/demo/slideshows/{slideshow_id}/publish-now", token=token
+    )
+
+
 # Clients (spec #132, #134)
 
 

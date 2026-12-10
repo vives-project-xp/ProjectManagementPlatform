@@ -175,7 +175,7 @@ Empty or missing optional settings switch that feature off (the platform keeps w
 | `TIKTOK_VERIFICATION_FILE`, `TIKTOK_VERIFICATION_CONTENT` | | Section 9: TikTok's URL-prefix verification of `PUBLIC_MEDIA_URL/social/` |
 | `FOOTER_INSTAGRAM`, `FOOTER_TIKTOK`, `FOOTER_YOUTUBE`, `FOOTER_LINKEDIN`, `FOOTER_PRIVACY_URL`, `FOOTER_ADDRESS` | | The footer links; empty keeps the VIVES default, `none` hides one |
 | `BACKUP_PATH` | | Where backups go, default `/opt/pmp/backups` |
-| `DEMO_TOOLS` | | Temporary, for a live demo (#181): `true` adds **Make the AI suggestion now** (Post suggestions) and **Publish now** (Scheduled posts) for Teachers and the Superuser. Remove the line (or set `false`) after the demo and recreate the backend |
+| `DEMO_TOOLS` | | Temporary, for a live demo (#181): `true` adds **Make the AI suggestion now** and **Make the slideshow now** (Post suggestions) and **Publish now** / **Send now** (Scheduled posts) for Teachers and the Superuser. Remove the line (or set `false`) after the demo and recreate the backend |
 
 How to write the file safely:
 - one `KEY=value` per line, no spaces around `=`, and no quotes unless the value has spaces;

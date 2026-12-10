@@ -1,6 +1,7 @@
 """Demo tools (#181), only while the backend has DEMO_TOOLS=true: Make the AI
-suggestion now (Post suggestions) and Publish now (Scheduled posts), so the
-whole social-media flow can be shown on demand. Temporary."""
+suggestion now and Make the slideshow now (Post suggestions), and Publish now
+(Scheduled posts), so the whole social-media flow can be shown on demand.
+Temporary."""
 
 from collections.abc import Awaitable, Callable
 from typing import Any
@@ -21,8 +22,12 @@ async def is_on() -> bool:
     return await api.demo_weekly_updates(token()) is not None
 
 
-async def suggestion_card(after: Callable[[], Awaitable[None]]) -> None:
-    """Weekly updates that can get their AI Post suggestion now."""
+async def suggestion_card(
+    after: Callable[[], Awaitable[None]],
+    slideshow_made: Callable[[], Any] | None = None,
+) -> None:
+    """Weekly updates that can get their AI Post suggestion now, and the
+    Weekly slideshow now."""
     found = await api.demo_weekly_updates(token())
     if found is None:
         return
@@ -62,6 +67,33 @@ async def suggestion_card(after: Callable[[], Awaitable[None]]) -> None:
                     icon="auto_awesome",
                     on_click=lambda update=update: make(update),
                 ).props("dense").mark(f"demo-make-{update['id']}")
+        if slideshow_made is not None:
+            _slideshow_row(slideshow_made)
+
+
+def _slideshow_row(made: Callable[[], Any]) -> None:
+    async def make() -> None:
+        try:
+            await api.demo_make_slideshow(token())
+        except api.ApiError as problem:
+            ui.notify(problem.message, type="negative")
+            return
+        ui.notify(
+            "The slideshow is put together from this week's Posted photos; the AI "
+            "writes its text within a minute (top of this page)."
+        )
+        made()
+
+    ui.separator()
+    with ui.row().classes("items-center gap-2"):
+        ui.label("Weekly slideshow").classes("font-medium")
+        ui.label(
+            "Put it together now from this week's Posted suggestions, instead of "
+            "at the Slideshow cut-off."
+        ).classes("text-caption")
+        ui.button("Make the slideshow now", icon="collections", on_click=make).props(
+            "dense"
+        ).mark("demo-make-slideshow")
 
 
 def watcher(reload: Callable[[], Any]) -> Callable[[], None]:
@@ -91,3 +123,23 @@ def publish_now_button(suggestion_id: int, started: Callable[[], None]) -> None:
     ui.button("Publish now (demo)", icon="bolt", on_click=publish).props(
         "dense outline no-caps size=sm color=primary"
     ).classes("px-2 shrink-0").mark(f"demo-publish-{suggestion_id}")
+
+
+def publish_slideshow_now_button(
+    slideshow_id: int, started: Callable[[], None]
+) -> None:
+    async def publish() -> None:
+        try:
+            await api.demo_publish_slideshow_now(token(), slideshow_id)
+        except api.ApiError as problem:
+            ui.notify(problem.message, type="negative")
+            return
+        ui.notify(
+            "It goes to the TikTok inbox within a minute; this page looks again "
+            "by itself."
+        )
+        started()
+
+    ui.button("Send now (demo)", icon="bolt", on_click=publish).props(
+        "dense outline no-caps size=sm color=primary"
+    ).classes("px-2 shrink-0").mark(f"demo-publish-slideshow-{slideshow_id}")

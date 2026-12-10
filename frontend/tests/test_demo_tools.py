@@ -1,5 +1,6 @@
 """Demo tools (#181): Make the AI suggestion now and Publish now."""
 
+import asyncio
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -75,4 +76,38 @@ async def test_a_teacher_publishes_a_scheduled_post_now(
     [found] = (await api.scheduled_posts(staff))["scheduled"]
     moment = datetime.fromisoformat(found["scheduled_for"])
     assert moment < datetime.fromisoformat(planned["scheduled_for"])
+    assert moment <= datetime.now(UTC) + timedelta(seconds=5)
+
+
+@pytest.mark.demo_tools
+async def test_a_teacher_makes_the_slideshow_and_sends_it_now(
+    user: User, backend_in_process, tmp_path: Path
+) -> None:
+    staff, suggestion, _ = await suggestion_waiting(backend_in_process, tmp_path)
+    await api.post_suggestion(staff, suggestion)
+    await ready_to_work(user, "teacher")
+    await user.open("/post-suggestions")
+    await user.should_see(marker="demo-make-slideshow")
+
+    user.find(marker="demo-make-slideshow").click()
+
+    await user.should_see("The slideshow is put together", retries=30)
+    await user.should_see(marker="slideshow-card", retries=30)
+    found = await api.latest_slideshow(staff)
+    assert found is not None
+    for _ in range(60):
+        found = await api.latest_slideshow(staff)
+        if found["state"] == "waiting":
+            break
+        await asyncio.sleep(0.2)
+    assert found["state"] == "waiting", found
+    await api.post_slideshow(staff, found["id"])
+    await user.open("/scheduled-posts")
+    await user.should_see(marker=f"demo-publish-slideshow-{found['id']}")
+
+    user.find(marker=f"demo-publish-slideshow-{found['id']}").click()
+
+    await user.should_see("It goes to the TikTok inbox within a minute", retries=30)
+    now = await api.latest_slideshow(staff)
+    moment = datetime.fromisoformat(now["scheduled_for"])
     assert moment <= datetime.now(UTC) + timedelta(seconds=5)
