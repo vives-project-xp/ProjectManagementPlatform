@@ -16,6 +16,16 @@ Numbers like #24 are GitHub issues or pull requests on [vives-project-xp/Project
 
 Newest first. Each request has the same four parts: **Before**, **Asked**, **Changed**, **Where**.
 
+### R26. "Goes to" line above Post (2026-12-10)
+
+**Before.** The Post button didn't say where the post would go.
+
+**Asked.** *"why does it not show if its going on instagram or tiktok?"*, then *"ye add that line its useful"*.
+
+**Changed.** Above Post on a suggestion a line **Goes to: Instagram**, which follows the Also on TikTok tick and the inbox switch (*+ TikTok (posted directly)* or *+ the TikTok inbox (add sound in the app)*). The Weekly slideshow says **Goes to: the TikTok inbox (choose the song in the app)**.
+
+**Where.** Frontend `review_page.py` (`goes_to`), `slideshow_card.py`.
+
 ### R25. TikTok videos to the inbox, to add sound or music (2026-12-10)
 
 **Before.** A video ticked **Also on TikTok** was posted straight on TikTok (Direct Post) with its own sound; only the Weekly slideshow went to the TikTok inbox for a song.
@@ -399,7 +409,8 @@ Newest first. "Live" means deployed to the VIVES VM by the Deploy workflow. "Mig
 | Changed | **R24, Scheduled posts in day cards** like Planning: counts, To post today, every channel per day, published photo grid | | #186 |
 | Fixed | **R24 follow-up:** long titles in Published lately ran into the next tile; now they break inside the tile, at most two lines, the whole title on hover | | #188 |
 | Added | **Slideshow demo buttons** (only with `DEMO_TOOLS=true`): *Make the slideshow now* on Post suggestions puts this week's Weekly slideshow together from the Posted suggestions without waiting for the Slideshow cut-off (one still in Review is made again); *Send now (demo)* on Scheduled posts sends a Posted slideshow to the TikTok inbox within a minute | | #189 |
-| Changed | **R25, TikTok videos to the inbox:** a switch under Also on TikTok sends the video to the TikTok app's inbox to add sound or music there; it waits on To post today until Posted (Alembic `0039`) | | |
+| Changed | **R25, TikTok videos to the inbox:** a switch under Also on TikTok sends the video to the TikTok app's inbox to add sound or music there; it waits on To post today until Posted (Alembic `0039`) | | #190 |
+| Changed | **R26, Goes to line:** above Post it says where the post goes (Instagram, + TikTok, + the TikTok inbox; the slideshow: the TikTok inbox) | | |
 | Docs | **Reproducible documentation for the final deliverable:** a new README landing page with screenshots, quick start and an index of every document; `docs/installation.md` (local run, tests, a fresh server with the self-hosted runner, every setting, every account, troubleshooting), `docs/user-guide.md` (per Role), `docs/architecture.md` (block and deployment diagrams like the course guide's Appendix A) and `docs/development-process.md`; `.env.example` gained `SITE_URL`, `BACKUP_PATH`, `COMPOSE_FILE`, `VAPID_*` and `DEMO_TOOLS`; stale Test login, Programme and bare-IP references fixed in `authentik.md`, `backups.md`, `tiktok.md` and ADR 0001/0006 | | #187 |
 
 ### 2026-12-03

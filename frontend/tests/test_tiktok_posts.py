@@ -145,10 +145,13 @@ async def test_a_reviewer_sends_the_video_to_the_tiktok_inbox(
     await ready_to_work(user, "teacher")
     await user.open("/post-suggestions")
     await user.should_see(marker="also-on-tiktok")
+    await user.should_see("Goes to: Instagram")
 
     user.find(marker="also-on-tiktok").elements.pop().set_value(True)
+    await user.should_see("Goes to: Instagram + TikTok (posted directly)")
     user.find(marker="tiktok-inbox").elements.pop().set_value(True)
     await user.should_see("lands in the TikTok app's inbox")
+    await user.should_see("Goes to: Instagram + the TikTok inbox")
     # Who can see it is chosen in the app: no popup for it (R25).
     user.find(marker="post-suggestion").click()
     await user.should_see("Post this?")

@@ -339,6 +339,10 @@ class SlideshowCard:
                 f"Last changed by {slideshow['reviewed_by']} on "
                 f"{shown(slideshow['reviewed_at'])}."
             ).classes("text-caption")
+        if slideshow["state"] == "waiting":
+            with ui.row().classes("items-center gap-2 no-wrap").mark("goes-to"):
+                ui.icon("send", color="dark")
+                ui.label("Goes to: the TikTok inbox (choose the song in the app)")
         with ui.row().classes("items-center gap-2"):
             save_button = SaveButton([title, caption], save)
             save_button.button.mark("save-slideshow")
