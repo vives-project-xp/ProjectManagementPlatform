@@ -46,7 +46,7 @@ This replaces all current data with the backup, so first make a backup of the cu
 4. Start them again and check the site:
    ```sh
    docker start pmp-backend-1 pmp-frontend-1
-   curl -sk https://10.20.10.33/api/health
+   curl -sk https://<SITE_ADDRESS>/api/health    # the address in /opt/pmp/.env, as the Deploy uses
    ```
 
 Restoring an older dump also restores its Alembic version; the next deploy migrates it up again.

@@ -19,7 +19,7 @@ The only User who edits, deactivates and deletes other Users; before VIVES login
 _Avoid_: Admin
 
 **VIVES login**:
-Logging in through VIVES' Authentik (OpenID Connect) with "Log in with VIVES", for every Role. Set up by the Superuser on the VIVES login screen and switched on after a successful Setup test; once on there is no password login on the site at all (only the Break-glass link) and no Test login, and it can only be switched off on the VM.
+Logging in through VIVES' Authentik (OpenID Connect) with "Log in with VIVES", for every Role. Set up by the Superuser on the VIVES login screen and switched on after a successful Setup test; once on there is no password login on the site at all (only the Break-glass link), and it can only be switched off on the VM.
 _Avoid_: SSO, Authentik login, single sign-on (in the UI)
 
 **Role group**:

@@ -6,7 +6,7 @@ TikTok is the platform's second Channel (spec #145): Projects' videos ticked **A
 
 At <https://developers.tiktok.com>, under an organisation (today "PX6 Project Management team"), an app of type **Other** with:
 
-- **Login Kit**, with a **redirect URI**. Today it's `https://github.com/vives-project-xp/ProjectManagementPlatform`: the VM has no public address, so TikTok sends the Superuser to the repo page, and the platform only needs the `code` in that address.
+- **Login Kit**, with a **redirect URI**. Today it's `https://github.com/vives-project-xp/ProjectManagementPlatform` (chosen when the server had no public address): TikTok sends the Superuser to the repo page, and the platform only needs the `code` in that address. Any page you control works, as long as `TIKTOK_REDIRECT_URI` is exactly the registered value.
 - **Content Posting API**, with **Direct Post** switched on.
 - **Scopes:** `user.info.basic`, `video.upload`, `video.publish`.
 - **Terms of Service** and **Privacy Policy** URLs: [`legal/`](legal/).

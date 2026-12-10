@@ -6,7 +6,7 @@ Rules every change must follow. Deviations need an ADR in `docs/adr/`.
 
 - Python 3.12, dependencies managed with `uv`.
 - Ruff for linting and formatting; pytest for tests.
-- Repository layout: `backend/` and `frontend/` as separate Python packages, each with its own Dockerfile; `compose.yml` and `Caddyfile` at the root.
+- Repository layout: `backend/` and `frontend/` as separate Python packages, each with its own Dockerfile; `compose.yml` and `Caddyfile` at the root. Documentation in `docs/` (see `README.md` for the index).
 
 ## Database
 
