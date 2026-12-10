@@ -475,8 +475,13 @@ def _tag(item: Item) -> None:
 
 
 def _date_block(item: Item) -> None:
-    moment = local(item["starts_at"])
-    today = item["when"] == "today"
+    date_block(item["starts_at"], today=item["when"] == "today")
+
+
+def date_block(starts_at: str, *, today: bool) -> None:
+    """A calendar sheet (weekday, day, month); red for today. Also used by
+    Scheduled posts (R24)."""
+    moment = local(starts_at)
     with ui.column().classes(
         "items-center justify-center gap-0 w-24 shrink-0 py-3 "
         + ("bg-[#e00020] text-white" if today else "border-r border-[#eeeeee]")
