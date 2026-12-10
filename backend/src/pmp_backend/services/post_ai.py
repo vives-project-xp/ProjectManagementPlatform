@@ -31,6 +31,10 @@ _HASHTAG = re.compile(r"#\w+")
 _GLUED_STOP = re.compile(r"(?<=[a-zà-ÿ])([.!?])(?=[A-ZÀ-Ý][a-zà-ÿ])")
 _GLUED_COMMA = re.compile(r"(?<=[a-zà-ÿ])([,;])(?=[A-Za-zÀ-ÿ])")
 _EMOJI = re.compile("[\U0001f300-\U0001faff☀-➿\U0001f1e6-\U0001f1ff⭐⭕]")
+# An emoji with the invisible characters that may follow it (variation
+# selector, zero-width joiner), so dropping it leaves nothing behind.
+_EMOJI_WITH_JOINERS = re.compile(_EMOJI.pattern + "[️‍]*")
+_DOUBLE_SPACE = re.compile("[ \t]{2,}")
 
 INSTRUCTIONS = """\
 You write one social media post for VIVES University of Applied Sciences
@@ -140,9 +144,12 @@ def check(answer: AiAnswer, request: AiRequest, fixed_hashtags: str) -> Suggesti
         raise AiError(f"The AI stopped early ({answer.finish_reason}).")
     try:
         found = json.loads(answer.content)
+        title, caption = fewer_emoji(
+            tidy(str(found["title"])), tidy(str(found["caption"]))
+        )
         suggestion = Suggestion(
-            title=tidy(str(found["title"])),
-            caption=tidy(str(found["caption"])),
+            title=title,
+            caption=caption,
             chosen=str(found["chosen"]),
             ranking=[str(label) for label in found["ranking"]],
             why=str(found["why"]).strip(),
@@ -172,6 +179,25 @@ def tidy(text: str) -> str:
     back (R33), stripped."""
     text = _GLUED_STOP.sub(r"\1 ", text)
     return _GLUED_COMMA.sub(r"\1 ", text).strip()
+
+
+def fewer_emoji(title: str, caption: str) -> tuple[str, str]:
+    """The AI's title and caption with only their first MAX_EMOJI emoji: the
+    school's model often adds more, and refusing the whole answer for that
+    made every try fail (demo prep, 2026-12-10)."""
+    seen = 0
+
+    def keep_or_drop(match: re.Match) -> str:
+        nonlocal seen
+        seen += 1
+        return match.group(0) if seen <= MAX_EMOJI else ""
+
+    def cleaned(text: str) -> str:
+        text = _EMOJI_WITH_JOINERS.sub(keep_or_drop, text)
+        return _DOUBLE_SPACE.sub(" ", text).strip()
+
+    title = cleaned(title)
+    return title, cleaned(caption)
 
 
 def text_problems(

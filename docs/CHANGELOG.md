@@ -16,6 +16,16 @@ Numbers like #24 are GitHub issues or pull requests on [vives-project-xp/Project
 
 Newest first. Each request has the same four parts: **Before**, **Asked**, **Changed**, **Where**.
 
+### R36. Extra emoji are dropped instead of refused (2026-12-10)
+
+**Before.** The school's AI often put 3 or more emoji in a post. The check refused the whole answer every time (*"Try 1 of 3 didn't work (The AI's answer broke the rules: at most 2 emoji.)"*), so some Post suggestions never got made.
+
+**Asked.** *"it keeps looping Try 1 of 3 didn't work (The AI's answer broke the rules: at most 2 emoji.)"* (while preparing the demo of 17 December).
+
+**Changed.** Only the first 2 emoji of the AI's title and caption are kept; the rest are dropped, with the invisible characters that belong to them. This applies to Post suggestions and the Weekly slideshow. A reviewer's own text still may have at most 2.
+
+**Where.** Backend `services/post_ai.py` (`fewer_emoji`), `services/slideshows.py`; `tests/test_post_suggestions.py`.
+
 ### R35. Security audit fixes (2026-12-10)
 
 **Before.** A multi-agent audit checked every route and service for data of other Projects, and today's changes for bugs. Six findings held up after an independent check (none high):
@@ -536,7 +546,8 @@ Newest first. "Live" means deployed to the VIVES VM by the Deploy workflow. "Mig
 | Changed | **R32, Edit a Scheduled post:** title and caption, keeping the Posting time; TikTok inbox videos say to paste the caption | | #201 |
 | Fixed | **R33:** missing spaces after full stops and commas in the AI's text are put back; the AI is asked for normal spacing | | #202 |
 | Fixed | **R34, security:** protected files are never kept by the browser (a removed Client saw a cached Chat photo); every route checked; a test guards that every new route needs a login | | #203 |
-| Fixed | **R35, security audit:** Guest rows end when someone joins the team or follows the Project (migration `0040`); Edit can't lose to a post being sent; R33 keeps *www.VIVES.be*; no off-site link after login; notifications count only your own Chats | | |
+| Fixed | **R35, security audit:** Guest rows end when someone joins the team or follows the Project (migration `0040`); Edit can't lose to a post being sent; R33 keeps *www.VIVES.be*; no off-site link after login; notifications count only your own Chats | | #206 |
+| Fixed | **R36:** the AI's extra emoji (more than 2) are dropped instead of refusing the whole answer | | |
 | Docs | **Reproducible documentation for the final deliverable:** a new README landing page with screenshots, quick start and an index of every document; `docs/installation.md` (local run, tests, a fresh server with the self-hosted runner, every setting, every account, troubleshooting), `docs/user-guide.md` (per Role), `docs/architecture.md` (block and deployment diagrams like the course guide's Appendix A) and `docs/development-process.md`; `.env.example` gained `SITE_URL`, `BACKUP_PATH`, `COMPOSE_FILE`, `VAPID_*` and `DEMO_TOOLS`; stale Test login, Programme and bare-IP references fixed in `authentik.md`, `backups.md`, `tiktok.md` and ADR 0001/0006 | | #187 |
 
 ### 2026-12-03

@@ -266,8 +266,9 @@ def check(answer, fixed_hashtags: str) -> tuple[str, str]:
         raise AiError(f"The AI stopped early ({answer.finish_reason}).")
     try:
         found = json.loads(answer.content)
-        title = post_ai.tidy(str(found["title"]))
-        caption = post_ai.tidy(str(found["caption"]))
+        title, caption = post_ai.fewer_emoji(
+            post_ai.tidy(str(found["title"])), post_ai.tidy(str(found["caption"]))
+        )
     except (ValueError, KeyError, TypeError) as error:
         raise AiError("The AI's answer wasn't in the agreed format.") from error
     problems = post_ai.text_problems(title, caption, fixed_hashtags, MAX_TITLE)

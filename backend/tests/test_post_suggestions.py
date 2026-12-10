@@ -142,9 +142,9 @@ def test_the_ai_being_down_counts_as_a_failed_try(
     [
         {"caption": "Zonder vaste hashtags #drone"},
         {"caption": f"Te veel {FIXED} #a #b #c #d"},
-        {"title": "😀😀😀 drie emoji"},
     ],
-    ids=["no-fixed-hashtags", "too-many-hashtags", "too-many-emoji"],
+    # Too many emoji aren't refused: the extra ones are dropped.
+    ids=["no-fixed-hashtags", "too-many-hashtags"],
 )
 def test_answers_are_checked(
     client: TestClient, llm: FakeLLM, settings: Settings, week, answer: dict
@@ -242,4 +242,19 @@ def test_missing_spaces_in_the_ais_text_are_put_back():
     )
     assert tidy("  #VIVEShogeschool #ElektronicaICT ") == (
         "#VIVEShogeschool #ElektronicaICT"
+    )
+
+
+def test_more_than_two_emoji_in_the_ais_text_are_dropped():
+    from pmp_backend.services.post_ai import fewer_emoji
+
+    title, caption = fewer_emoji(
+        "Onze serre groeit 🌱", "Sensoren ✅ getest 🌡️ en de ventilator 💨 draait!"
+    )
+
+    assert title == "Onze serre groeit 🌱"
+    assert caption == "Sensoren ✅ getest en de ventilator draait!"
+    assert fewer_emoji("Zonder emoji", "Ook hier niet") == (
+        "Zonder emoji",
+        "Ook hier niet",
     )
