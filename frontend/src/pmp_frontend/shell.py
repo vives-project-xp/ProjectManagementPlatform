@@ -443,6 +443,23 @@ async def confirm(message: str, action: str) -> bool:
     return bool(result)
 
 
+async def missing_fields(missing: list[str]) -> None:
+    """A popup naming the required fields that are still empty, so nobody
+    misses them (an error line in a long card is easily overlooked)."""
+    with ui.dialog() as dialog, ui.card().classes("max-w-md").mark("missing-fields"):
+        with ui.row().classes("items-center gap-2 no-wrap"):
+            ui.icon("warning", color="primary", size="md")
+            ui.label("Fill in first").classes("text-h6")
+        for item in missing:
+            with ui.row().classes("items-center gap-2 no-wrap"):
+                ui.icon("chevron_right", color="primary")
+                ui.label(item).mark("missing-field")
+        ui.button("OK", on_click=lambda: dialog.submit(None)).mark("missing-ok")
+    dialog.open()
+    await dialog
+    dialog.delete()
+
+
 def no_access() -> None:
     ui.label("No access").classes("text-h4")
     ui.label("You don't have access to this page.")

@@ -16,6 +16,18 @@ Numbers like #24 are GitHub issues or pull requests on [vives-project-xp/Project
 
 Newest first. Each request has the same four parts: **Before**, **Asked**, **Changed**, **Where**.
 
+### R23. A popup when a required field of a post is empty (2026-12-10)
+
+**Before.** Pressing Post with Also on TikTok ticked but "Who can see it" empty only showed a small error line at the top of the suggestion's card, easily missed (it was missed in the Product Owner demo).
+
+**Asked.** *"make a warning popup when posting tiktok video but the for who isnt selected ... do this for all the requires fields, with a popup"*.
+
+**Changed.**
+- Post (Post suggestions) checks every required field first and shows a **Fill in first** popup listing what is missing: the photo or video, a title, a caption, and who can see the video on TikTok (that field also turns red and is labelled "required").
+- Save without a photo or video, and Post of the Weekly slideshow without a title or caption, use the same popup.
+
+**Where.** `shell.py` (`missing_fields`), `review_page.py` (`_missing`), `slideshow_card.py`; `tests/test_tiktok_posts.py`.
+
 ### R22. Students get their own Planning tab (2026-12-10)
 
 **Before.** A Student saw their Project's planning as a card on My project, in the old plain list.
@@ -356,7 +368,8 @@ Newest first. "Live" means deployed to the VIVES VM by the Deploy workflow. "Mig
 |---|---|---|---|
 | Changed | **R20, Programme and Year removed:** no Programmes screen, no Programme/Year fields, filters or columns, "Made by" lists names only; VIVES login needs only the Role group, so Students without `programme`/`year` attributes in Authentik can log in; migration `0038` | #179 | #180 |
 | Changed | **R21, Planning screen in day cards:** a calendar sheet per day (today in red), Meeting/Deadline tags, place and Project chips, earlier days folded away | | #183 |
-| Changed | **R22, Students' own Planning tab:** their Project's planning in the same day cards, read-only; no planning card on My project any more | | |
+| Changed | **R22, Students' own Planning tab:** their Project's planning in the same day cards, read-only; no planning card on My project any more | | #184 |
+| Changed | **R23, popup for empty required fields** on Post (photo/video, title, caption, who can see it on TikTok) and on the slideshow's Post | | |
 
 ### 2026-12-03
 

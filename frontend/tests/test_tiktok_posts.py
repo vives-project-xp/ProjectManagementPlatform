@@ -68,7 +68,11 @@ async def test_a_reviewer_posts_with_also_on_tiktok(
     user.find(marker="also-on-tiktok").elements.pop().set_value(True)
     await user.should_see("Music Usage Confirmation")
     user.find(marker="post-suggestion").click()
-    await user.should_see("Choose who can see the video on TikTok.")
+    # A popup names what is missing (R23).
+    await user.should_see(marker="missing-fields")
+    await user.should_see("Who can see the video on TikTok")
+    user.find(marker="missing-ok").click()
+    await user.should_not_see(marker="missing-fields")
 
     privacy = user.find(marker="tiktok-privacy").elements.pop()
     assert isinstance(privacy, ui.select)
