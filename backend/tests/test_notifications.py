@@ -83,3 +83,15 @@ def test_the_switch_turns_them_off(client: TestClient):
     assert look(client, student, since)["chat"] == []
     me = client.get("/api/auth/me", headers=student).json()
     assert me["chat_notifications"] is False
+
+
+def test_the_latest_message_counts_only_your_own_chats(client: TestClient):
+    teacher, student, project = drone(client)
+    robot = create_project(client, teacher, "Robot")
+    send(client, teacher, project, "In Drone")
+    before = look(client, student)["latest"]
+
+    send(client, teacher, robot, "In Robot, not the Student's chat")
+
+    # Nothing about Chats the Student isn't in, not even that one got busier.
+    assert look(client, student)["latest"] == before

@@ -96,3 +96,22 @@ def test_unlinking_or_archiving_ends_a_clients_chat(client: TestClient):
         == 403
     )
     assert client.get("/api/chats", headers=jan).json() == []
+
+
+def test_a_guest_who_becomes_a_client_and_is_unlinked_loses_the_chat(
+    client: TestClient,
+):
+    staff, student, jan, drone, jan_id = drone_with_a_client(client)
+    robot = create_project(client, staff, "Robot")
+    client.post(
+        f"/api/projects/{robot}/chat/guests", json={"user_id": jan_id}, headers=staff
+    )
+    link(client, staff, robot, jan_id)
+
+    client.delete(f"/api/projects/{robot}/clients/{jan_id}", headers=staff)
+
+    messages = client.get(f"/api/projects/{robot}/chat/messages", headers=jan)
+    assert messages.status_code == 403
+    assert [c["title"] for c in client.get("/api/chats", headers=jan).json()] == [
+        "Drone"
+    ]

@@ -26,8 +26,9 @@ MAX_TOKENS = 4096
 _HASHTAG = re.compile(r"#\w+")
 # The model sometimes leaves out the space after a sentence or a comma
 # ("softwareteams.Swipe", "taken,deadlines"); only between letters, so
-# "vives.be", "1,5" and "16:00" stay as they are.
-_GLUED_STOP = re.compile(r"(?<=[a-zà-ÿ])([.!?])(?=[A-ZÀ-Ý])")
+# "vives.be", "1,5" and "16:00" stay as they are; after . ! ? only before a
+# capitalised word, so "www.VIVES.be" and "Node.JS" stay too.
+_GLUED_STOP = re.compile(r"(?<=[a-zà-ÿ])([.!?])(?=[A-ZÀ-Ý][a-zà-ÿ])")
 _GLUED_COMMA = re.compile(r"(?<=[a-zà-ÿ])([,;])(?=[A-Za-zÀ-ÿ])")
 _EMOJI = re.compile("[\U0001f300-\U0001faff☀-➿\U0001f1e6-\U0001f1ff⭐⭕]")
 

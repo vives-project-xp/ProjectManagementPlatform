@@ -16,6 +16,27 @@ Numbers like #24 are GitHub issues or pull requests on [vives-project-xp/Project
 
 Newest first. Each request has the same four parts: **Before**, **Asked**, **Changed**, **Where**.
 
+### R35. Security audit fixes (2026-12-10)
+
+**Before.** A multi-agent audit checked every route and service for data of other Projects, and today's changes for bugs. Six findings held up after an independent check (none high):
+1. A Guest who later became a Member or Client of the same Project kept a hidden Guest row, so after being moved or unlinked they could still read and write in that Chat.
+2. Edit on a Scheduled post at the moment it was published could say "saved" while Instagram got the old text.
+3. The same for TikTok videos and the Weekly slideshow.
+4. The missing-spaces fix (R33) split names such as *www.VIVES.be* and *Node.JS*.
+5. The login page's "back to" link accepted a backslash (`/\evil.example`), which browsers read as another site.
+6. The notifications endpoint showed every User the newest Chat message number of the whole platform.
+
+**Asked.** *"ja doe ze alle 6"*.
+
+**Changed.**
+1. Becoming a Member or Client of a Project ends a Guest place there; migration `0040` removes the rows that already existed.
+2. and 3. The publishing jobs read the post's text again after locking it, and an Edit waits for a TikTok video or slideshow that is being sent, then says it isn't Scheduled any more.
+4. After . ! ? a space is only put back before a capitalised word (*Swipe*), not before capitals (*VIVES*, *JS*).
+5. Only plain paths of this site are accepted after login (no backslash, tab or newline).
+6. The number counts only your own Chats.
+
+**Where.** Backend `services/memberships.py`, `clients.py`, `publishing.py`, `tiktok_posts.py`, `suggestions.py`, `slideshows.py`, `post_ai.py`, `chat.py`, `api/chat.py`, migration `0040`; frontend `pages.py`; tests in `test_chat_guests`, `test_client_chat`, `test_notifications`, `test_post_suggestions`, frontend `test_login`.
+
 ### R34. Removed people can't see a Project's files any more (2026-12-10)
 
 **Before.** A Client removed from a Project could still open a Chat photo he had seen before. The backend did refuse him (checked in the logs), but the site let the browser keep Chat files, Project photos and Weekly update media for 24 hours, so his browser showed its own copy.
@@ -514,7 +535,8 @@ Newest first. "Live" means deployed to the VIVES VM by the Deploy workflow. "Mig
 | Changed | **R31:** a thumbnail on Scheduled posts opens the photo or video big | | #200 |
 | Changed | **R32, Edit a Scheduled post:** title and caption, keeping the Posting time; TikTok inbox videos say to paste the caption | | #201 |
 | Fixed | **R33:** missing spaces after full stops and commas in the AI's text are put back; the AI is asked for normal spacing | | #202 |
-| Fixed | **R34, security:** protected files are never kept by the browser (a removed Client saw a cached Chat photo); every route checked; a test guards that every new route needs a login | | |
+| Fixed | **R34, security:** protected files are never kept by the browser (a removed Client saw a cached Chat photo); every route checked; a test guards that every new route needs a login | | #203 |
+| Fixed | **R35, security audit:** Guest rows end when someone joins the team or follows the Project (migration `0040`); Edit can't lose to a post being sent; R33 keeps *www.VIVES.be*; no off-site link after login; notifications count only your own Chats | | |
 | Docs | **Reproducible documentation for the final deliverable:** a new README landing page with screenshots, quick start and an index of every document; `docs/installation.md` (local run, tests, a fresh server with the self-hosted runner, every setting, every account, troubleshooting), `docs/user-guide.md` (per Role), `docs/architecture.md` (block and deployment diagrams like the course guide's Appendix A) and `docs/development-process.md`; `.env.example` gained `SITE_URL`, `BACKUP_PATH`, `COMPOSE_FILE`, `VAPID_*` and `DEMO_TOOLS`; stale Test login, Programme and bare-IP references fixed in `authentik.md`, `backups.md`, `tiktok.md` and ADR 0001/0006 | | #187 |
 
 ### 2026-12-03

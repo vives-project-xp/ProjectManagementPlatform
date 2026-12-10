@@ -288,6 +288,8 @@ def publish_due(
                 PostSuggestion.state == "scheduled",
             )
             .with_for_update(of=PostSuggestion, skip_locked=True)
+            # The text as it is now: an Edit may have changed it (audit).
+            .execution_options(populate_existing=True)
         ).first()
         if suggestion is None:
             # Pulled back (or busy elsewhere) in the meantime.

@@ -20,6 +20,7 @@ from pmp_backend.errors import Conflict, NotFound, Refused
 from pmp_backend.models import (
     PostSuggestion,
     Project,
+    TikTokPost,
     User,
     WeeklyMedium,
     WeeklyUpdate,
@@ -310,7 +311,14 @@ def edit_scheduled_text(
     )
     if suggestion is None:
         raise ReviewNotFoundError("This Post suggestion doesn't exist (any more).")
-    tiktok = suggestion.tiktok_post
+    # The TikTok video too: an Edit waits while it is being sent, then sees it
+    # went out (audit).
+    tiktok = session.scalar(
+        select(TikTokPost)
+        .where(TikTokPost.suggestion_id == suggestion.id)
+        .with_for_update(of=TikTokPost)
+        .execution_options(populate_existing=True)
+    )
     if suggestion.state != "scheduled" and (
         tiktok is None or tiktok.state != "scheduled"
     ):

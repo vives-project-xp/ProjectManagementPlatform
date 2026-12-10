@@ -586,8 +586,18 @@ class Notification:
     mentions_me: bool
 
 
-def latest_message_id(session: Session) -> int:
-    return session.scalar(select(func.max(ChatMessage.id))) or 0
+def latest_message_id(session: Session, user: User) -> int:
+    """The newest message in the User's own Chats: nothing about other Chats
+    (audit)."""
+    own = [summary.project_id for summary in chats(session, user, mine=True)]
+    if not own:
+        return 0
+    return (
+        session.scalar(
+            select(func.max(ChatMessage.id)).where(ChatMessage.project_id.in_(own))
+        )
+        or 0
+    )
 
 
 def notifications(session: Session, user: User, since: int) -> list[Notification]:
