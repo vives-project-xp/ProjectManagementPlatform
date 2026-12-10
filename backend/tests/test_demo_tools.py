@@ -4,7 +4,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from pmp_backend.app import create_app
-from pmp_backend.services import posting
+from pmp_backend.models import WeeklySlideshow
+from pmp_backend.services import demo, posting
 from pmp_backend.settings import Settings
 from pmp_backend.testing import FakeLLM
 from tests.conftest import ready_to_work
@@ -98,6 +99,12 @@ def test_a_scheduled_post_is_published_now(
     [(_, moment)] = scheduled(client, teams.staff)
     assert moment < planned
     assert moment <= datetime.now(moment.tzinfo) + timedelta(seconds=5)
+    # Pressed again before the job took it: once is enough.
+    again = client.post(
+        f"/api/demo/post-suggestions/{suggestion_id}/publish-now", headers=teams.staff
+    )
+    assert again.status_code == 409
+    assert again.json()["detail"] == demo.ON_ITS_WAY
     with client.app.state.sessionmaker() as session:
         assert posting.run_once(session, datetime.now(moment.tzinfo)) == [suggestion_id]
 
@@ -145,3 +152,19 @@ def test_the_weekly_slideshow_is_made_and_sent_now(
     assert moment <= planned
     assert moment <= datetime.now(moment.tzinfo) + timedelta(seconds=5)
     assert client.post("/api/demo/slideshow", headers=teams.staff).status_code == 409
+    twice = client.post(
+        f"/api/demo/slideshows/{slideshow}/publish-now", headers=teams.staff
+    )
+    assert twice.status_code == 409
+    # After a failed try (a retry waiting) it may be sent now again.
+    with client.app.state.sessionmaker() as session:
+        row = session.get(WeeklySlideshow, slideshow)
+        row.publish_error = "TikTok answered 400: update the app"
+        row.publish_retry_at = row.scheduled_for + timedelta(minutes=10)
+        session.commit()
+    listed = client.get("/api/slideshows", headers=teams.staff).json()
+    assert listed["scheduled"][0]["publish_error"].startswith("TikTok answered 400")
+    retried = client.post(
+        f"/api/demo/slideshows/{slideshow}/publish-now", headers=teams.staff
+    )
+    assert retried.status_code == 204, retried.text
