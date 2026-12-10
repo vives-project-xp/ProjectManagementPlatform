@@ -1092,6 +1092,30 @@ async def post_slideshow(token: str, slideshow_id: int) -> dict[str, Any]:
     return await _request("POST", f"/api/slideshows/{slideshow_id}/post", token=token)
 
 
+async def edit_scheduled_post(
+    token: str, suggestion_id: int, title: str, caption: str
+) -> dict[str, Any]:
+    """Change a Scheduled post's title and caption; its Posting time stays (R32)."""
+    return await _request(
+        "PUT",
+        f"/api/post-suggestions/{suggestion_id}/scheduled-text",
+        token=token,
+        json={"title": title, "caption": caption},
+    )
+
+
+async def edit_scheduled_slideshow(
+    token: str, slideshow_id: int, title: str, caption: str
+) -> None:
+    """Change a Posted slideshow's text before it is sent (R32)."""
+    await _request(
+        "PUT",
+        f"/api/slideshows/{slideshow_id}/scheduled-text",
+        token=token,
+        json={"title": title, "caption": caption},
+    )
+
+
 async def pull_back_slideshow(token: str, slideshow_id: int) -> dict[str, Any]:
     return await _request(
         "POST", f"/api/slideshows/{slideshow_id}/pull-back", token=token

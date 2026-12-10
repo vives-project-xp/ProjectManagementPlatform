@@ -117,7 +117,8 @@ The **Weekly slideshow** card at the top is TikTok's photo post of the week, mad
 ### Scheduled posts
 
 - **To post today**: posts that must be published by hand (no automatic publishing set up, or it failed twice): **Download media**, **Copy caption**, post it in the Instagram or TikTok app, then **Posted**. For the Weekly slideshow: **Download photos** (a zip in order), **Copy caption**, post it with a song in the TikTok app, tick "I listened to the song and posted it in the TikTok app" (the Song check), then **Posted**.
-- **Scheduled**: the line of posts with their Posting time; **Pull back** sends one back to Review.
+- **Scheduled**: the line of posts with their Posting time; **Edit** changes the title and caption (the Posting time and photo stay), **Pull back** sends one back to Review. Click a thumbnail to see the photo or video big.
+- A TikTok video sent to the inbox arrives **without text** (TikTok doesn't take text with a video): use **Copy caption** and paste it in the app.
 - **Published**: the latest posts with **View on Instagram** / **View on TikTok**.
 - Separate lines for **TikTok videos** and the **Weekly slideshow**. "In the TikTok app: choose the song" means the slideshow is waiting in the VIVES TikTok account's inbox.
 

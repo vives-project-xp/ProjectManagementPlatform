@@ -615,6 +615,25 @@ def edit_suggestion(
     return _one(session, suggestion_id)
 
 
+class TextIn(BaseModel):
+    title: str
+    caption: str
+
+
+@router.put("/post-suggestions/{suggestion_id}/scheduled-text")
+def edit_scheduled_suggestion(
+    suggestion_id: int,
+    body: TextIn,
+    session: SessionDep,
+    user: TeacherOrSuperuserDep,
+) -> SuggestionOut:
+    """Change a Scheduled post's title and caption, keeping its Posting time."""
+    suggestions.edit_scheduled_text(
+        session, user, suggestion_id, title=body.title, caption=body.caption
+    )
+    return _one(session, suggestion_id)
+
+
 @router.post("/post-suggestions/{suggestion_id}/refuse")
 def refuse_suggestion(
     suggestion_id: int,
@@ -885,6 +904,19 @@ def edit_slideshow(
     """Edit the text, or write it yourself when the AI couldn't."""
     slideshows.edit(session, user, slideshow_id, title=body.title, caption=body.caption)
     return _latest_slideshow(session)
+
+
+@router.put("/slideshows/{slideshow_id}/scheduled-text", status_code=204)
+def edit_scheduled_slideshow(
+    slideshow_id: int,
+    body: SlideshowTextIn,
+    session: SessionDep,
+    user: TeacherOrSuperuserDep,
+) -> None:
+    """Change a Posted slideshow's text before it is sent (R32)."""
+    slideshows.edit_scheduled_text(
+        session, user, slideshow_id, title=body.title, caption=body.caption
+    )
 
 
 class SlideshowPhotosIn(BaseModel):
