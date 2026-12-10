@@ -86,7 +86,9 @@ Applied Sciences (Electronics-ICT, Bruges): a weekly overview of student
 projects, one photo per project. You get the projects' titles.
 
 Write in Dutch, informal ("je"), enthusiastic but factual. Never mention names
-of people. Use at most 2 emoji.
+of people. Use at most 2 emoji. Use normal spacing: always a space between
+two words and after every full stop, comma, question mark and exclamation
+mark.
 
 Return:
 - title: a short, catchy title (at most 90 characters).
@@ -264,7 +266,8 @@ def check(answer, fixed_hashtags: str) -> tuple[str, str]:
         raise AiError(f"The AI stopped early ({answer.finish_reason}).")
     try:
         found = json.loads(answer.content)
-        title, caption = str(found["title"]).strip(), str(found["caption"]).strip()
+        title = post_ai.tidy(str(found["title"]))
+        caption = post_ai.tidy(str(found["caption"]))
     except (ValueError, KeyError, TypeError) as error:
         raise AiError("The AI's answer wasn't in the agreed format.") from error
     problems = post_ai.text_problems(title, caption, fixed_hashtags, MAX_TITLE)

@@ -24,6 +24,11 @@ TIMEOUT_SECONDS = 120
 MAX_TOKENS = 4096
 
 _HASHTAG = re.compile(r"#\w+")
+# The model sometimes leaves out the space after a sentence or a comma
+# ("softwareteams.Swipe", "taken,deadlines"); only between letters, so
+# "vives.be", "1,5" and "16:00" stay as they are.
+_GLUED_STOP = re.compile(r"(?<=[a-zà-ÿ])([.!?])(?=[A-ZÀ-Ý])")
+_GLUED_COMMA = re.compile(r"(?<=[a-zà-ÿ])([,;])(?=[A-Za-zÀ-ÿ])")
 _EMOJI = re.compile("[\U0001f300-\U0001faff☀-➿\U0001f1e6-\U0001f1ff⭐⭕]")
 
 INSTRUCTIONS = """\
@@ -34,7 +39,9 @@ each with a label like "photo-12" or "video-7".
 
 Write in Dutch, informal ("je"), enthusiastic but factual, about what the team
 really did this week. Never mention names of people, email addresses, grades or
-anything private. Use at most 2 emoji.
+anything private. Use at most 2 emoji. Use normal spacing: always a space
+between two words and after every full stop, comma, question mark and
+exclamation mark.
 
 Return:
 - title: a short, catchy title (at most 80 characters).
@@ -133,8 +140,8 @@ def check(answer: AiAnswer, request: AiRequest, fixed_hashtags: str) -> Suggesti
     try:
         found = json.loads(answer.content)
         suggestion = Suggestion(
-            title=str(found["title"]).strip(),
-            caption=str(found["caption"]).strip(),
+            title=tidy(str(found["title"])),
+            caption=tidy(str(found["caption"])),
             chosen=str(found["chosen"]),
             ranking=[str(label) for label in found["ranking"]],
             why=str(found["why"]).strip(),
@@ -157,6 +164,13 @@ def check(answer: AiAnswer, request: AiRequest, fixed_hashtags: str) -> Suggesti
     return Suggestion(
         suggestion.title, suggestion.caption, suggestion.chosen, ranking, suggestion.why
     )
+
+
+def tidy(text: str) -> str:
+    """The AI's text with the missing spaces after full stops and commas put
+    back (R33), stripped."""
+    text = _GLUED_STOP.sub(r"\1 ", text)
+    return _GLUED_COMMA.sub(r"\1 ", text).strip()
 
 
 def text_problems(

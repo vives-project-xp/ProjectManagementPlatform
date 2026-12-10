@@ -16,6 +16,18 @@ Numbers like #24 are GitHub issues or pull requests on [vives-project-xp/Project
 
 Newest first. Each request has the same four parts: **Before**, **Asked**, **Changed**, **Where**.
 
+### R33. Missing spaces in the AI's text (2026-12-10)
+
+**Before.** The AI sometimes left out spaces: *"…echte softwareteams.Swipe voor een kijkje…"*, *"Wat eenShot deze week!"*.
+
+**Asked.** *"de spaties zijn er soms niet bij de description suggestions, kan je dit fixen ook"*.
+
+**Changed.**
+- A missing space after a full stop, question mark or exclamation mark before a capital, or after a comma between two words, is put back in every new Post suggestion and Weekly slideshow text. Addresses (*vives.be*), numbers (*1,5*) and times (*16:00*) stay as they are.
+- The AI's instructions now ask for normal spacing. A space missing between two words (*eenShot*) can't be repaired safely (names like TikTok or GitHub look the same), so the reviewer still fixes those in Review.
+
+**Where.** Backend `services/post_ai.py` (`tidy`, instructions), `services/slideshows.py`; `tests/test_post_suggestions.py`.
+
 ### R32. Edit a Scheduled post (2026-12-10)
 
 **Before.** To change a Scheduled post's text it had to be pulled back to Review and Posted again, which gave it a new Posting time.
@@ -487,7 +499,8 @@ Newest first. "Live" means deployed to the VIVES VM by the Deploy workflow. "Mig
 | Changed | **R29, dd/mm/yyyy:** every date field reads day first with a calendar to pick from, whatever the browser's language | | #198 |
 | Changed | **R30, 24-hour times:** every time field reads hh:mm with a 24-hour clock to pick from | | #199 |
 | Changed | **R31:** a thumbnail on Scheduled posts opens the photo or video big | | #200 |
-| Changed | **R32, Edit a Scheduled post:** title and caption, keeping the Posting time; TikTok inbox videos say to paste the caption | | |
+| Changed | **R32, Edit a Scheduled post:** title and caption, keeping the Posting time; TikTok inbox videos say to paste the caption | | #201 |
+| Fixed | **R33:** missing spaces after full stops and commas in the AI's text are put back; the AI is asked for normal spacing | | |
 | Docs | **Reproducible documentation for the final deliverable:** a new README landing page with screenshots, quick start and an index of every document; `docs/installation.md` (local run, tests, a fresh server with the self-hosted runner, every setting, every account, troubleshooting), `docs/user-guide.md` (per Role), `docs/architecture.md` (block and deployment diagrams like the course guide's Appendix A) and `docs/development-process.md`; `.env.example` gained `SITE_URL`, `BACKUP_PATH`, `COMPOSE_FILE`, `VAPID_*` and `DEMO_TOOLS`; stale Test login, Programme and bare-IP references fixed in `authentik.md`, `backups.md`, `tiktok.md` and ADR 0001/0006 | | #187 |
 
 ### 2026-12-03

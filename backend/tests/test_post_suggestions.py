@@ -222,3 +222,20 @@ def test_the_ai_also_gets_the_video(
     # The small copy for the AI, not the posted one.
     assert request.media[1].data[4:8] == b"ftyp"
     assert listed(client, staff)[0]["state"] == "waiting"
+
+
+def test_missing_spaces_in_the_ais_text_are_put_back():
+    from pmp_backend.services.post_ai import tidy
+
+    assert tidy("echte softwareteams.Swipe voor meer!") == (
+        "echte softwareteams. Swipe voor meer!"
+    )
+    assert tidy("taken,deadlines en teams") == "taken, deadlines en teams"
+    assert tidy("Klaar?Zeker!Top") == "Klaar? Zeker! Top"
+    # Addresses, numbers and times stay as they are.
+    assert tidy("Kijk op vives.be om 16:00, 1,5 uur") == (
+        "Kijk op vives.be om 16:00, 1,5 uur"
+    )
+    assert tidy("  #VIVEShogeschool #ElektronicaICT ") == (
+        "#VIVEShogeschool #ElektronicaICT"
+    )
