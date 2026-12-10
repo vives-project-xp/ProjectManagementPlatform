@@ -2,6 +2,8 @@
 
 The platform runs today on **the student team's own test accounts**: a team Gmail, a GitHub test organisation, a team member's Trello account, a personal school LLM key, and test Instagram and TikTok accounts. This guide moves every one of them to accounts owned by VIVES. Follow it from top to bottom and nothing keeps depending on the team.
 
+Installing the platform on a fresh server, and every setting with where to get it, is in [`installation.md`](installation.md); this guide is about the live server and its accounts.
+
 Secret values never go in this repository, in chat, or in an issue. They live in **one file on the server**, `/opt/pmp/.env` (owner `github-runner`, mode `600`). Only the TikTok account's tokens live in the database, set with **Connect TikTok** (section 9).
 
 **State on 2026-12-03:** the site runs at `https://projectmanagement.voltlab.net` behind VIVES' own nginx (section 2), everyone logs in with **VIVES login** (Authentik), and the team's test Users, test Projects, test repositories and test Trello boards are deleted. What still runs on the team's accounts: GitHub token + test organisation, Trello, Gmail, the LLM key, Instagram and TikTok.

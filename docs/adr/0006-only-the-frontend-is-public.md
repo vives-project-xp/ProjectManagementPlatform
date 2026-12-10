@@ -13,3 +13,5 @@ Together with this, Caddy sets the security headers `X-Frame-Options: DENY`, `X-
 - To try the API by hand, use the backend container on the VM (`docker exec pmp-backend-1 ...`) or a local run, not `https://10.20.10.33/api/...`.
 - No HSTS while the certificate is signed by Caddy's internal CA. With HSTS, browsers would no longer let people click through the certificate warning. Add it once VIVES IT provides a hostname with a trusted certificate.
 - The login lockout is kept in the backend's memory: a restart (every deploy) clears it, and it assumes one backend process.
+
+**Update (2026-12-03):** the test login (`DEV_LOGIN`) was removed from the code. On the live site VIVES' nginx ingress replaces Caddy and keeps the same rule: only `/api/health` and `/social/<code>` reach the backend (`docs/handover.md` section 2).
