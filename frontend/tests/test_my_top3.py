@@ -24,7 +24,9 @@ async def open_round(user: User) -> None:
     await user.open("/top3")
     await user.should_see("No Top 3 round yet.", retries=30)
     tomorrow = date.today() + timedelta(days=1)
-    user.find(marker="deadline-date").elements.pop().set_value(tomorrow.isoformat())
+    user.find(marker="deadline-date").elements.pop().set_value(
+        tomorrow.strftime("%d/%m/%Y")
+    )
     user.find(marker="set-deadline").click()
     await user.should_see("Open until", retries=30)
 

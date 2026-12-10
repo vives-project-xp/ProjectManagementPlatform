@@ -3,6 +3,7 @@
 import json
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
+from datetime import datetime
 from typing import Any
 from urllib.parse import quote
 
@@ -442,6 +443,24 @@ async def confirm(message: str, action: str) -> bool:
     result = await dialog
     dialog.delete()
     return bool(result)
+
+
+def date_input(label: str, value: datetime | None = None) -> ui.input:
+    """A date field that always reads dd/mm/yyyy (R29), with a calendar to
+    pick from (weeks start on Monday). The browser's own date field follows
+    the browser's language: mm/dd/yyyy in English."""
+    field = ui.input(
+        label,
+        value=value.strftime("%d/%m/%Y") if value else "",
+        placeholder="dd/mm/yyyy",
+    ).props('stack-label mask="##/##/####"')
+    with ui.menu().props("no-parent-event") as menu:
+        ui.date(mask="DD/MM/YYYY", on_change=menu.close).bind_value(field).props(
+            "first-day-of-week=1"
+        )
+    with field.add_slot("append"):
+        ui.icon("event").classes("cursor-pointer").on("click", menu.open)
+    return field
 
 
 async def missing_fields(missing: list[str]) -> None:

@@ -11,7 +11,7 @@ def tomorrow() -> date:
 
 
 def choose_deadline(user: User, day: date, time: str = "23:59") -> None:
-    user.find(marker="deadline-date").elements.pop().set_value(day.isoformat())
+    user.find(marker="deadline-date").elements.pop().set_value(day.strftime("%d/%m/%Y"))
     user.find(marker="deadline-time").elements.pop().set_value(time)
 
 

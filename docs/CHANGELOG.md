@@ -16,6 +16,16 @@ Numbers like #24 are GitHub issues or pull requests on [vives-project-xp/Project
 
 Newest first. Each request has the same four parts: **Before**, **Asked**, **Changed**, **Where**.
 
+### R29. Dates entered as dd/mm/yyyy (2026-12-10)
+
+**Before.** The date fields (deadlines, meetings, skipping a weekly meeting, the Top 3 deadline) were the browser's own, which follows the browser's language: mm/dd/yyyy in English.
+
+**Asked.** *"change mm/dd/yyyy to dd/mm/yyyy"*.
+
+**Changed.** Every date field reads **dd/mm/yyyy**, whatever the browser's language, with a calendar icon to pick the date (weeks start on Monday). Typed dates are read day first.
+
+**Where.** Frontend `shell.py` (`date_input`), `times.py` (`iso_date`, `moment_from`), `planning.py`, `top3_page.py`; `tests/test_times.py`.
+
 ### R28. Clients get their own Planning tab (2026-12-10)
 
 **Before.** A Client saw a followed Project's planning as a card on that Project's page, in the old plain list.
@@ -439,7 +449,8 @@ Newest first. "Live" means deployed to the VIVES VM by the Deploy workflow. "Mig
 | Changed | **R26, Goes to line:** above Post it says where the post goes (Instagram, + TikTok, + the TikTok inbox; the slideshow: the TikTok inbox) | | #191 |
 | Changed | **R27:** bigger Scheduled posts buttons, Send now / Publish now once (refused while on its way), the last failure shown on the row, a clear message when the TikTok app is too old for the inbox | | #192 |
 | Changed | **R28, Clients' Planning tab:** the followed Projects' deadlines and meetings in day cards, no planning card on a followed Project's page | | #193 |
-| Fixed | The Weekly slideshow's photos are sent to TikTok fitted in 1080 x 1920 (TikTok refused phone photos with *picture_size_check_failed*) | | |
+| Fixed | The Weekly slideshow's photos are sent to TikTok fitted in 1080 x 1920 (TikTok refused phone photos with *picture_size_check_failed*) | | #194 |
+| Changed | **R29, dd/mm/yyyy:** every date field reads day first with a calendar to pick from, whatever the browser's language | | |
 | Docs | **Reproducible documentation for the final deliverable:** a new README landing page with screenshots, quick start and an index of every document; `docs/installation.md` (local run, tests, a fresh server with the self-hosted runner, every setting, every account, troubleshooting), `docs/user-guide.md` (per Role), `docs/architecture.md` (block and deployment diagrams like the course guide's Appendix A) and `docs/development-process.md`; `.env.example` gained `SITE_URL`, `BACKUP_PATH`, `COMPOSE_FILE`, `VAPID_*` and `DEMO_TOOLS`; stale Test login, Programme and bare-IP references fixed in `authentik.md`, `backups.md`, `tiktok.md` and ADR 0001/0006 | | #187 |
 
 ### 2026-12-03
