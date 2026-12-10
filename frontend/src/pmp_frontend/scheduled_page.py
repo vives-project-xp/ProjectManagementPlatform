@@ -44,16 +44,40 @@ def _chip(text: str) -> None:
 
 
 def _thumbnail(medium: dict[str, Any] | None, size: str = "w-14 h-14") -> None:
-    """A photo, or a dark tile with a play sign for a video."""
+    """A photo, or a dark tile with a play sign for a video; clicked, it opens
+    big (R31)."""
     if medium is not None and medium["kind"] == "photo":
-        ui.image(medium_url(medium)).props("fit=cover").classes(
-            f"{size} rounded shrink-0"
+        tile = ui.image(medium_url(medium)).props("fit=cover")
+        tile.classes(f"{size} rounded shrink-0 cursor-pointer")
+    else:
+        tile = ui.element("div").classes(
+            f"{size} rounded shrink-0 bg-[#1e1e1e] flex items-center justify-center"
         )
-        return
-    with ui.element("div").classes(
-        f"{size} rounded shrink-0 bg-[#1e1e1e] flex items-center justify-center"
+        with tile:
+            ui.icon("play_arrow" if medium else "image", color="white")
+        if medium is not None:
+            tile.classes("cursor-pointer")
+    if medium is not None:
+        tile.on("click", lambda: _open_big(medium)).mark(f"open-medium-{medium['id']}")
+
+
+def _open_big(medium: dict[str, Any]) -> None:
+    """The photo or video large, in a dialog; the video plays."""
+    with (
+        ui.dialog() as dialog,
+        ui.card().classes("p-2 items-center max-w-[90vw]"),
     ):
-        ui.icon("play_arrow" if medium else "image", color="white")
+        if medium["kind"] == "photo":
+            ui.image(medium_url(medium)).props("fit=contain").classes(
+                "w-[80vw] max-w-3xl h-[75vh]"
+            )
+        else:
+            ui.video(medium_url(medium), autoplay=True).classes(
+                "max-h-[75vh] max-w-[85vw]"
+            ).mark("big-video")
+        ui.button("Close", on_click=dialog.close).props("flat color=dark")
+    dialog.on("hide", dialog.delete)
+    dialog.open()
 
 
 def post_text(post: dict[str, Any]) -> str:
@@ -383,10 +407,17 @@ def _entry_row(entry: Entry, *, first: bool, demo: bool, watch) -> None:
         ui.button("Pull back", icon="undo", on_click=entry.pull_back).props(
             "outline no-caps color=dark"
         ).classes("shrink-0").mark(entry.pull_back_marker)
+        # Its time has come and no failed try waits: the publishing job takes
+        # it within a minute, so Publish now can't be pressed (again).
+        on_its_way = entry.moment <= datetime.now(entry.moment.tzinfo) and not (
+            entry.error
+        )
         if demo and entry.demo_id is not None:
-            demo_tools.publish_now_button(entry.demo_id, watch)
+            demo_tools.publish_now_button(entry.demo_id, watch, on_its_way=on_its_way)
         if demo and entry.demo_slideshow_id is not None:
-            demo_tools.publish_slideshow_now_button(entry.demo_slideshow_id, watch)
+            demo_tools.publish_slideshow_now_button(
+                entry.demo_slideshow_id, watch, on_its_way=on_its_way
+            )
 
 
 def _day_cards(entries: list[Entry], *, demo: bool, watch) -> None:

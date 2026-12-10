@@ -16,6 +16,18 @@ Numbers like #24 are GitHub issues or pull requests on [vives-project-xp/Project
 
 Newest first. Each request has the same four parts: **Before**, **Asked**, **Changed**, **Where**.
 
+### R31. Open a photo or video big on Scheduled posts (2026-12-10)
+
+**Before.** The thumbnails on Scheduled posts were small and a video was only a dark tile with a play sign.
+
+**Asked.** *"can u make it so we can click the video in this box and it opens bigger?"*.
+
+**Changed.** Clicking a thumbnail (Scheduled, To post today, Published lately) opens the photo big, or plays the video, in a window with **Close**.
+
+Also: *Publish now (demo)* / *Send now (demo)* stay greyed out after a reload while the post is on its way (its time has come and no failed try waits), so they can't be pressed again.
+
+**Where.** Frontend `scheduled_page.py` (`_thumbnail`, `_open_big`); `tests/test_tiktok_posts.py`.
+
 ### R30. Times entered as 24-hour hh:mm (2026-12-10)
 
 **Before.** The time fields were the browser's own, which follows the browser's language: 2:30 PM in English.
@@ -461,7 +473,8 @@ Newest first. "Live" means deployed to the VIVES VM by the Deploy workflow. "Mig
 | Changed | **R28, Clients' Planning tab:** the followed Projects' deadlines and meetings in day cards, no planning card on a followed Project's page | | #193 |
 | Fixed | The Weekly slideshow's photos are sent to TikTok fitted in 1080 x 1920 (TikTok refused phone photos with *picture_size_check_failed*) | | #194 |
 | Changed | **R29, dd/mm/yyyy:** every date field reads day first with a calendar to pick from, whatever the browser's language | | #198 |
-| Changed | **R30, 24-hour times:** every time field reads hh:mm with a 24-hour clock to pick from | | |
+| Changed | **R30, 24-hour times:** every time field reads hh:mm with a 24-hour clock to pick from | | #199 |
+| Changed | **R31:** a thumbnail on Scheduled posts opens the photo or video big | | |
 | Docs | **Reproducible documentation for the final deliverable:** a new README landing page with screenshots, quick start and an index of every document; `docs/installation.md` (local run, tests, a fresh server with the self-hosted runner, every setting, every account, troubleshooting), `docs/user-guide.md` (per Role), `docs/architecture.md` (block and deployment diagrams like the course guide's Appendix A) and `docs/development-process.md`; `.env.example` gained `SITE_URL`, `BACKUP_PATH`, `COMPOSE_FILE`, `VAPID_*` and `DEMO_TOOLS`; stale Test login, Programme and bare-IP references fixed in `authentik.md`, `backups.md`, `tiktok.md` and ADR 0001/0006 | | #187 |
 
 ### 2026-12-03
