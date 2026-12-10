@@ -1,4 +1,5 @@
-from datetime import date, timedelta
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
@@ -52,7 +53,9 @@ def test_an_archived_chat_is_read_only_for_staff_only(client: TestClient):
     shown = client.get(f"/api/projects/{drone}/chat", headers=teacher).json()
 
     assert shown["read_only"] is True
-    assert shown["deleted_on"] == str(date.today() + timedelta(days=182))
+    # In Belgian time, like the server: around midnight UTC differs (CI).
+    today = datetime.now(ZoneInfo("Europe/Brussels")).date()
+    assert shown["deleted_on"] == str(today + timedelta(days=182))
     messages = client.get(f"/api/projects/{drone}/chat/messages", headers=teacher)
     assert [m["body"] for m in messages.json()] == ["Hi"]
     # The former Member (now a Maker) no longer reads it.
