@@ -1,0 +1,93 @@
+"""Demo tools (#181), only while the backend has DEMO_TOOLS=true: Make the AI
+suggestion now (Post suggestions) and Publish now (Scheduled posts), so the
+whole social-media flow can be shown on demand. Temporary."""
+
+from collections.abc import Awaitable, Callable
+from typing import Any
+
+from nicegui import ui
+
+from pmp_frontend import api
+from pmp_frontend.shell import token
+from pmp_frontend.times import shown
+
+# How long Scheduled posts looks again by itself after Publish now: the
+# publishing job runs every minute.
+WATCH_SECONDS = 150
+WATCH_EVERY = 15
+
+
+async def is_on() -> bool:
+    return await api.demo_weekly_updates(token()) is not None
+
+
+async def suggestion_card(after: Callable[[], Awaitable[None]]) -> None:
+    """Weekly updates that can get their AI Post suggestion now."""
+    found = await api.demo_weekly_updates(token())
+    if found is None:
+        return
+
+    async def make(update: dict[str, Any]) -> None:
+        try:
+            await api.demo_make_suggestion(token(), update["id"])
+        except api.ApiError as problem:
+            ui.notify(problem.message, type="negative")
+            return
+        ui.notify("The AI is writing the suggestion; it appears below within a minute.")
+        await after()
+
+    with (
+        ui.card()
+        .classes("w-full max-w-3xl border-l-4 border-[#e00020]")
+        .mark("demo-suggestions")
+    ):
+        ui.label("Demo").classes("text-h6")
+        ui.label(
+            "Make a Weekly update's Post suggestion now, instead of a week after "
+            "its Upload week."
+        ).classes("text-caption")
+        if not found:
+            ui.label("No Weekly update with a photo or video is waiting.").mark(
+                "demo-nothing"
+            )
+        for update in found:
+            with ui.row().classes("items-center gap-2"):
+                ui.label(update["project"]["title"]).classes("font-medium")
+                ui.label(
+                    f"week until {shown(update['closes_at'])} · "
+                    f"{update['photos']} photo(s), {update['videos']} video(s)"
+                ).classes("text-caption")
+                ui.button(
+                    "Make the AI suggestion now",
+                    icon="auto_awesome",
+                    on_click=lambda update=update: make(update),
+                ).props("dense").mark(f"demo-make-{update['id']}")
+
+
+def watcher(reload: Callable[[], Any]) -> Callable[[], None]:
+    """A page-level timer that reloads for a while; the function starts it."""
+    timer = ui.timer(WATCH_EVERY, reload, active=False)
+
+    def stop() -> None:
+        timer.active = False
+
+    def start() -> None:
+        timer.active = True
+        ui.timer(WATCH_SECONDS, stop, once=True)
+
+    return start
+
+
+def publish_now_button(suggestion_id: int, started: Callable[[], None]) -> None:
+    async def publish() -> None:
+        try:
+            await api.demo_publish_now(token(), suggestion_id)
+        except api.ApiError as problem:
+            ui.notify(problem.message, type="negative")
+            return
+        ui.notify("It is published within a minute; this page looks again by itself.")
+        started()
+
+    ui.button("Publish now (demo)", icon="bolt", on_click=publish).props(
+        "dense outline color=primary"
+    ).mark(f"demo-publish-{suggestion_id}")

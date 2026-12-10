@@ -55,6 +55,9 @@ class Settings(DatabaseSettings):
     # only once the VM is reachable from the internet; without it photo posts
     # go through To post today (Reels are uploaded directly).
     public_media_url: str | None = None
+    # Demo tools (#181): Make the AI suggestion now and Publish now, for a
+    # live demo. Temporary; off unless DEMO_TOOLS=true.
+    demo_tools: bool = False
     # TikTok as a Channel (spec #145): the developer app's client key and
     # secret (developers.tiktok.com) and the redirect URI registered for Login
     # Kit. The Superuser connects the account on the Social media screen and

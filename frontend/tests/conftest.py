@@ -94,6 +94,8 @@ async def backend_in_process(
             authentik_issuer_url=testing.FakeAuthentik.ISSUER,
             authentik_client_id=testing.FakeAuthentik.CLIENT_ID,
             authentik_client_secret=testing.FakeAuthentik.CLIENT_SECRET,
+            # Demo tools (#181) only for tests marked demo_tools.
+            demo_tools=request.node.get_closest_marker("demo_tools") is not None,
         )
     )
     backend.state.github = github

@@ -6,7 +6,7 @@ from typing import Any
 
 from nicegui import ui
 
-from pmp_frontend import api
+from pmp_frontend import api, demo_tools
 from pmp_frontend.shell import ErrorMessage, SaveButton, confirm, role_page, token
 from pmp_frontend.slideshow_card import SlideshowCard
 from pmp_frontend.social_page import media_grid
@@ -405,6 +405,7 @@ def register() -> None:
 
         @ui.refreshable
         async def found_list() -> None:
+            await demo_tools.suggestion_card(found_list.refresh)
             found = await api.post_suggestions(token(), mine=bool(only_mine.value))
             if not found:
                 ui.label("No Post suggestions yet.")
