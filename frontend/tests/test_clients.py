@@ -50,7 +50,7 @@ async def test_a_client_logs_in_to_my_projects(user: User):
     user.find(marker="change-password").click()
 
     await user.should_see(marker="no-projects", retries=30)
-    assert navigation_targets(user) == {"/my-projects"}
+    assert navigation_targets(user) == {"/my-projects", "/planning"}
     await user.open("/account")
     await user.should_see("Change your password", retries=30)
     await user.should_not_see(marker="github-card")
