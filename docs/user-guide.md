@@ -201,7 +201,8 @@ Your Project's Chat, and Chats where you were added as a Guest. See [The Chat](#
 
 Menu: **My projects · Chat**.
 
-- **My projects** lists the Projects you follow (Archived ones separately), once a Teacher has linked you. Open one to see, read-only: its photo, description, Product Owner, team, Clients, repository link, planning and every Weekly update with its photos and video.
+- **My projects** lists the Projects you follow (Archived ones separately), once a Teacher has linked you. Open one to see, read-only: its photo, description, Product Owner, team, Clients, repository link and every Weekly update with its photos and video.
+- **Planning** shows the deadlines and meetings of every Active Project you follow, a card per day (today in red), with each Project's weekly meeting on top.
 - **Chat**: the Chats of your Projects. You can't leave them or add Guests.
 
 ## The Chat (everyone)

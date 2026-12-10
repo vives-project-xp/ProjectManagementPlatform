@@ -49,6 +49,7 @@ NAVIGATION: dict[str, list[tuple[str, str, str]]] = {
     # People outside VIVES who follow Projects (spec #132).
     "client": [
         ("My projects", "/my-projects", "visibility"),
+        ("Planning", "/planning", "event"),
         ("Chat", "/chat", "chat"),
     ],
 }

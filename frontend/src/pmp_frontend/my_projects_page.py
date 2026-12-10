@@ -9,7 +9,6 @@ from starlette.responses import Response
 from pmp_frontend import api
 from pmp_frontend.clients_section import client_label
 from pmp_frontend.photos import show_photo
-from pmp_frontend.planning import my_planning_card
 from pmp_frontend.shell import (
     chat_icon,
     guard,
@@ -120,9 +119,5 @@ def register() -> None:
                 ui.label(problem.message)
                 return None
             await _followed_page(project)
-            with ui.element("div").classes("w-full max-w-2xl"):
-                await my_planning_card(
-                    lambda: api.followed_planning(token(), project_id)
-                )
             _weekly_updates(await api.followed_weekly_updates(token(), project_id))
         return None

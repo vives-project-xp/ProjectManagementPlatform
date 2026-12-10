@@ -52,7 +52,36 @@ async def test_a_client_opens_a_followed_project(user: User):
     await user.should_see(marker="followed-team", retries=30)
     await user.should_see("Student Account")
     await user.should_see("Product Owner: Teacher Account")
-    await eventually(lambda: bool(user.find(marker="my-planning").elements))
+    # The planning is on the Planning tab now (R28).
+    await user.should_not_see(marker="my-planning")
+
+
+async def test_a_client_sees_the_followed_projects_planning(user: User):
+    staff = await api_token("superuser")
+    project = await drone_with_the_student(staff)
+    created = await api.create_user(staff, JAN)
+    await api.add_client(staff, project, created["id"])
+    await api.add_deadline(
+        staff, project, {"title": "Poster due", "due_at": "2099-01-05T23:59:00+01:00"}
+    )
+    await api.add_deadline(
+        staff, None, {"title": "Demo day", "due_at": "2099-01-06T12:00:00+01:00"}
+    )
+    token, _ = await api.login("jan@barco.example", created["temporary_password"])
+    await api.change_password(token, created["temporary_password"], "client-password")
+
+    await user.open("/login")
+    user.find(marker="email").type("jan@barco.example")
+    user.find(marker="password").type("client-password")
+    user.find(marker="log-in").click()
+    await user.should_see(marker=f"followed-{project}", retries=30)
+    await user.open("/planning")
+
+    await user.should_see(marker="planning", retries=30)
+    await user.should_see("Poster due", retries=30)
+    await user.should_see("Demo day")
+    await user.should_see(marker="tag-deadline")
+    await user.should_not_see(marker="edit-deadline")
 
 
 async def test_a_client_reads_the_teams_weekly_updates(user: User):
