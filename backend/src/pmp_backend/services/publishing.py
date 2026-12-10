@@ -9,12 +9,14 @@ PUBLIC_MEDIA_URL) the post goes to To post today at once, as before.
 The Channel's long-lived token lives in the database (first taken from
 INSTAGRAM_TOKEN) and is refreshed a week before it expires."""
 
+import io
 import logging
 import secrets
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 
+from PIL import Image, ImageOps
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
@@ -140,6 +142,26 @@ def create_link(
 
 def link_url(settings: Settings, link: PublishLink) -> str:
     return f"{settings.public_media_url.rstrip('/')}/social/{link.code}"
+
+
+# TikTok takes photos up to 1080p (picture_size_check_failed otherwise):
+# a slideshow's photos are sent fitted in 1080 x 1920.
+TIKTOK_PHOTO_BOX = (1080, 1920)
+
+
+def is_slideshow_link(session: Session, code: str) -> bool:
+    link = session.get(PublishLink, code)
+    return link is not None and link.slideshow_id is not None
+
+
+def sized_for_tiktok(path: Path) -> bytes:
+    """The photo as a JPEG that fits TikTok's 1080p limit, upright."""
+    with Image.open(path) as opened:
+        image = ImageOps.exif_transpose(opened).convert("RGB")
+    image.thumbnail(TIKTOK_PHOTO_BOX, Image.Resampling.LANCZOS)
+    out = io.BytesIO()
+    image.save(out, "JPEG", quality=90)
+    return out.getvalue()
 
 
 def linked_medium(

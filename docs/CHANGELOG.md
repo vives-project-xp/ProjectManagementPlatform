@@ -438,7 +438,8 @@ Newest first. "Live" means deployed to the VIVES VM by the Deploy workflow. "Mig
 | Changed | **R25, TikTok videos to the inbox:** a switch under Also on TikTok sends the video to the TikTok app's inbox to add sound or music there; it waits on To post today until Posted (Alembic `0039`) | | #190 |
 | Changed | **R26, Goes to line:** above Post it says where the post goes (Instagram, + TikTok, + the TikTok inbox; the slideshow: the TikTok inbox) | | #191 |
 | Changed | **R27:** bigger Scheduled posts buttons, Send now / Publish now once (refused while on its way), the last failure shown on the row, a clear message when the TikTok app is too old for the inbox | | #192 |
-| Changed | **R28, Clients' Planning tab:** the followed Projects' deadlines and meetings in day cards, no planning card on a followed Project's page | | |
+| Changed | **R28, Clients' Planning tab:** the followed Projects' deadlines and meetings in day cards, no planning card on a followed Project's page | | #193 |
+| Fixed | The Weekly slideshow's photos are sent to TikTok fitted in 1080 x 1920 (TikTok refused phone photos with *picture_size_check_failed*) | | |
 | Docs | **Reproducible documentation for the final deliverable:** a new README landing page with screenshots, quick start and an index of every document; `docs/installation.md` (local run, tests, a fresh server with the self-hosted runner, every setting, every account, troubleshooting), `docs/user-guide.md` (per Role), `docs/architecture.md` (block and deployment diagrams like the course guide's Appendix A) and `docs/development-process.md`; `.env.example` gained `SITE_URL`, `BACKUP_PATH`, `COMPOSE_FILE`, `VAPID_*` and `DEMO_TOOLS`; stale Test login, Programme and bare-IP references fixed in `authentik.md`, `backups.md`, `tiktok.md` and ADR 0001/0006 | | #187 |
 
 ### 2026-12-03

@@ -8,10 +8,11 @@ from urllib.parse import urlparse
 
 import pytest
 from fastapi.testclient import TestClient
+from PIL import Image
 
 from pmp_backend.app import create_app
 from pmp_backend.models import WeeklyMedium, WeeklySlideshow, WeeklySlideshowPhoto
-from pmp_backend.services import slideshows
+from pmp_backend.services import publishing, slideshows
 from pmp_backend.settings import Settings
 from pmp_backend.testing import FakeLLM, FakeTikTok
 from tests.test_scheduled_posts import act
@@ -242,3 +243,17 @@ def test_the_verification_file_is_served_at_the_public_address(public: Settings)
     assert response.status_code == 200
     assert response.text == "tiktok-developers-site-verification=AbC123"
     assert outside.get("/social/tiktokOther.txt").status_code == 404
+
+
+def test_a_slideshow_photo_is_sent_within_tiktoks_1080p(tmp_path):
+    big = tmp_path / "phone.jpg"
+    Image.new("RGB", (3024, 4032), "red").save(big, "JPEG")
+    wide = tmp_path / "wide.jpg"
+    Image.new("RGB", (4032, 3024), "blue").save(wide, "JPEG")
+
+    tall = Image.open(io.BytesIO(publishing.sized_for_tiktok(big)))
+    flat = Image.open(io.BytesIO(publishing.sized_for_tiktok(wide)))
+
+    assert tall.format == flat.format == "JPEG"
+    assert tall.size == (1080, 1440)
+    assert flat.size == (1080, 810)
