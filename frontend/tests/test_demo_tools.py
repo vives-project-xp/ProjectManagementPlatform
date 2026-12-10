@@ -77,6 +77,11 @@ async def test_a_teacher_publishes_a_scheduled_post_now(
     moment = datetime.fromisoformat(found["scheduled_for"])
     assert moment < datetime.fromisoformat(planned["scheduled_for"])
     assert moment <= datetime.now(UTC) + timedelta(seconds=5)
+    # After a reload it still can't be pressed again: it is on its way.
+    await user.open("/scheduled-posts")
+    await user.should_see(marker=f"demo-publish-{suggestion}", retries=30)
+    [button] = user.find(marker=f"demo-publish-{suggestion}").elements
+    assert not button.enabled
 
 
 @pytest.mark.demo_tools

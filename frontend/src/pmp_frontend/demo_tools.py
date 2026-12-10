@@ -110,7 +110,9 @@ def watcher(reload: Callable[[], Any]) -> Callable[[], None]:
     return start
 
 
-def publish_now_button(suggestion_id: int, started: Callable[[], None]) -> None:
+def publish_now_button(
+    suggestion_id: int, started: Callable[[], None], *, on_its_way: bool = False
+) -> None:
     async def publish() -> None:
         try:
             await api.demo_publish_now(token(), suggestion_id)
@@ -126,10 +128,12 @@ def publish_now_button(suggestion_id: int, started: Callable[[], None]) -> None:
         "outline no-caps color=primary"
     )
     button.classes("shrink-0").mark(f"demo-publish-{suggestion_id}")
+    if on_its_way:
+        button.disable()
 
 
 def publish_slideshow_now_button(
-    slideshow_id: int, started: Callable[[], None]
+    slideshow_id: int, started: Callable[[], None], *, on_its_way: bool = False
 ) -> None:
     async def publish() -> None:
         try:
@@ -149,3 +153,5 @@ def publish_slideshow_now_button(
         "outline no-caps color=primary"
     )
     button.classes("shrink-0").mark(f"demo-publish-slideshow-{slideshow_id}")
+    if on_its_way:
+        button.disable()

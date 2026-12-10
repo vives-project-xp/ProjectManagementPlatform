@@ -24,6 +24,8 @@ Newest first. Each request has the same four parts: **Before**, **Asked**, **Cha
 
 **Changed.** Clicking a thumbnail (Scheduled, To post today, Published lately) opens the photo big, or plays the video, in a window with **Close**.
 
+Also: *Publish now (demo)* / *Send now (demo)* stay greyed out after a reload while the post is on its way (its time has come and no failed try waits), so they can't be pressed again.
+
 **Where.** Frontend `scheduled_page.py` (`_thumbnail`, `_open_big`); `tests/test_tiktok_posts.py`.
 
 ### R30. Times entered as 24-hour hh:mm (2026-12-10)

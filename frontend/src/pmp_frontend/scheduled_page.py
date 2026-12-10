@@ -407,10 +407,17 @@ def _entry_row(entry: Entry, *, first: bool, demo: bool, watch) -> None:
         ui.button("Pull back", icon="undo", on_click=entry.pull_back).props(
             "outline no-caps color=dark"
         ).classes("shrink-0").mark(entry.pull_back_marker)
+        # Its time has come and no failed try waits: the publishing job takes
+        # it within a minute, so Publish now can't be pressed (again).
+        on_its_way = entry.moment <= datetime.now(entry.moment.tzinfo) and not (
+            entry.error
+        )
         if demo and entry.demo_id is not None:
-            demo_tools.publish_now_button(entry.demo_id, watch)
+            demo_tools.publish_now_button(entry.demo_id, watch, on_its_way=on_its_way)
         if demo and entry.demo_slideshow_id is not None:
-            demo_tools.publish_slideshow_now_button(entry.demo_slideshow_id, watch)
+            demo_tools.publish_slideshow_now_button(
+                entry.demo_slideshow_id, watch, on_its_way=on_its_way
+            )
 
 
 def _day_cards(entries: list[Entry], *, demo: bool, watch) -> None:
