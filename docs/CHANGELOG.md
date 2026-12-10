@@ -16,6 +16,20 @@ Numbers like #24 are GitHub issues or pull requests on [vives-project-xp/Project
 
 Newest first. Each request has the same four parts: **Before**, **Asked**, **Changed**, **Where**.
 
+### R27. Scheduled posts: bigger buttons, Send now once, why sending failed (2026-12-10)
+
+**Before.** *Pull back*, *Publish now (demo)* and *Send now (demo)* were small. *Send now* could be pressed again and again, and when TikTok refused the slideshow (*app_version_check_failed*: the TikTok app on the account's phone was too old for the inbox) the row only said *Scheduled*.
+
+**Asked.** *"deze knoppen zijn wel te klein hoor, de pull back & send now dingen, maak dit groter"*, *"its not normal that i can send now 4 times+"*, *"add auto update for tiktok then though so it doesnt happen anymore"*.
+
+**Changed.**
+- The row buttons are normal size.
+- *Publish now* / *Send now* grey out after a press; the backend refuses a second press while it is on its way (*"It is already on its way: give it a minute."*), but allows it again after a failed try.
+- A Scheduled row shows why its last try failed, in red, and that it is tried once more.
+- TikTok's *app_version_check_failed* now reads: update the TikTok app on the account's phone (and switch on automatic updates in the App Store / Play Store), then send it again. The platform can't update the phone's app itself.
+
+**Where.** Backend `services/demo.py` (`ON_ITS_WAY`, `_on_its_way`), `services/tiktok.py` (`KNOWN_ERRORS`); frontend `scheduled_page.py`, `demo_tools.py`.
+
 ### R26. "Goes to" line above Post (2026-12-10)
 
 **Before.** The Post button didn't say where the post would go.
@@ -410,7 +424,8 @@ Newest first. "Live" means deployed to the VIVES VM by the Deploy workflow. "Mig
 | Fixed | **R24 follow-up:** long titles in Published lately ran into the next tile; now they break inside the tile, at most two lines, the whole title on hover | | #188 |
 | Added | **Slideshow demo buttons** (only with `DEMO_TOOLS=true`): *Make the slideshow now* on Post suggestions puts this week's Weekly slideshow together from the Posted suggestions without waiting for the Slideshow cut-off (one still in Review is made again); *Send now (demo)* on Scheduled posts sends a Posted slideshow to the TikTok inbox within a minute | | #189 |
 | Changed | **R25, TikTok videos to the inbox:** a switch under Also on TikTok sends the video to the TikTok app's inbox to add sound or music there; it waits on To post today until Posted (Alembic `0039`) | | #190 |
-| Changed | **R26, Goes to line:** above Post it says where the post goes (Instagram, + TikTok, + the TikTok inbox; the slideshow: the TikTok inbox) | | |
+| Changed | **R26, Goes to line:** above Post it says where the post goes (Instagram, + TikTok, + the TikTok inbox; the slideshow: the TikTok inbox) | | #191 |
+| Changed | **R27:** bigger Scheduled posts buttons, Send now / Publish now once (refused while on its way), the last failure shown on the row, a clear message when the TikTok app is too old for the inbox | | |
 | Docs | **Reproducible documentation for the final deliverable:** a new README landing page with screenshots, quick start and an index of every document; `docs/installation.md` (local run, tests, a fresh server with the self-hosted runner, every setting, every account, troubleshooting), `docs/user-guide.md` (per Role), `docs/architecture.md` (block and deployment diagrams like the course guide's Appendix A) and `docs/development-process.md`; `.env.example` gained `SITE_URL`, `BACKUP_PATH`, `COMPOSE_FILE`, `VAPID_*` and `DEMO_TOOLS`; stale Test login, Programme and bare-IP references fixed in `authentik.md`, `backups.md`, `tiktok.md` and ADR 0001/0006 | | #187 |
 
 ### 2026-12-03

@@ -235,6 +235,7 @@ class Entry:
         demo_id: int | None = None,
         caption: str = "",
         demo_slideshow_id: int | None = None,
+        error: str | None = None,
     ) -> None:
         self.channel = channel
         self.moment = local(moment)
@@ -248,6 +249,8 @@ class Entry:
         self.demo_id = demo_id
         self.caption = caption
         self.demo_slideshow_id = demo_slideshow_id
+        # Why the last try to send it failed; it is tried once more.
+        self.error = error
 
 
 def _pulling_back(
@@ -285,6 +288,7 @@ def _entries(found: dict[str, Any], slideshows: dict[str, Any], reload) -> list[
             "pull-back",
             demo_id=post["id"],
             caption=post["caption"] or "",
+            error=post["publish_error"],
         )
         for post in found["scheduled"]
     ]
@@ -314,6 +318,7 @@ def _entries(found: dict[str, Any], slideshows: dict[str, Any], reload) -> list[
             # Publish now does Instagram and TikTok together: once is enough.
             demo_id=None if post["id"] in on_instagram else post["id"],
             caption=post["caption"] or "",
+            error=post["tiktok"]["error"],
         )
         for post in found["tiktok_scheduled"]
     ]
@@ -335,6 +340,7 @@ def _entries(found: dict[str, Any], slideshows: dict[str, Any], reload) -> list[
             "pull-back-slideshow",
             caption=slideshow["caption"] or "",
             demo_slideshow_id=slideshow["id"],
+            error=slideshow["publish_error"],
         )
         for slideshow in slideshows["scheduled"]
     ]
@@ -363,9 +369,20 @@ def _entry_row(entry: Entry, *, first: bool, demo: bool, watch) -> None:
                 ui.label(entry.state).classes(
                     "text-xs px-2 py-[1px] rounded-full bg-[#f4f3ef]"
                 )
+            if entry.error:
+                with (
+                    ui.row()
+                    .classes("items-start gap-1 no-wrap")
+                    .mark(f"{entry.marker}-error")
+                ):
+                    ui.icon("error", color="primary").classes("mt-[2px]")
+                    ui.label(
+                        f"The last try failed: {entry.error} It is tried once "
+                        "more 10 minutes later, then it comes to To post today."
+                    ).classes("text-xs text-[#e00020]")
         ui.button("Pull back", icon="undo", on_click=entry.pull_back).props(
-            "outline dense no-caps size=sm color=dark"
-        ).classes("px-2 shrink-0").mark(entry.pull_back_marker)
+            "outline no-caps color=dark"
+        ).classes("shrink-0").mark(entry.pull_back_marker)
         if demo and entry.demo_id is not None:
             demo_tools.publish_now_button(entry.demo_id, watch)
         if demo and entry.demo_slideshow_id is not None:

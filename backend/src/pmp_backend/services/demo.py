@@ -75,6 +75,16 @@ def make_suggestion(session: Session, update_id: int) -> int:
     return suggestion.id
 
 
+ON_ITS_WAY = "It is already on its way: give it a minute."
+
+
+def _on_its_way(scheduled_for, retry_at, now) -> bool:
+    """Its Posting time has come and no failed try waits for a retry: the
+    publishing job takes it within a minute, so Send now again does nothing.
+    After a failure (a retry waiting) it may be sent now again."""
+    return scheduled_for is not None and scheduled_for <= now and retry_at is None
+
+
 def publish_now(session: Session, suggestion_id: int) -> None:
     """Give a Scheduled post (and its Scheduled TikTok video) the Posting time
     now: the publishing job takes it within a minute."""
@@ -96,6 +106,14 @@ def publish_now(session: Session, suggestion_id: int) -> None:
     if suggestion.state != "scheduled" and tiktok is None:
         raise DemoError("Only a Scheduled post can be published now.")
     now = session.scalar(select(func.now()))
+    instagram_due = suggestion.state == "scheduled" and _on_its_way(
+        suggestion.scheduled_for, suggestion.publish_retry_at, now
+    )
+    tiktok_due = tiktok is None or _on_its_way(
+        tiktok.scheduled_for, tiktok.retry_at, now
+    )
+    if (suggestion.state != "scheduled" or instagram_due) and tiktok_due:
+        raise DemoError(ON_ITS_WAY)
     if suggestion.state == "scheduled":
         suggestion.scheduled_for = now
     if tiktok is not None:
@@ -152,6 +170,9 @@ def publish_slideshow_now(session: Session, slideshow_id: int) -> None:
         raise NotFound("Weekly slideshow not found.")
     if slideshow.state != "scheduled":
         raise DemoError("Only a Posted (Scheduled) slideshow can be sent now.")
-    slideshow.scheduled_for = session.scalar(select(func.now()))
+    now = session.scalar(select(func.now()))
+    if _on_its_way(slideshow.scheduled_for, slideshow.publish_retry_at, now):
+        raise DemoError(ON_ITS_WAY)
+    slideshow.scheduled_for = now
     slideshow.publish_retry_at = None
     session.commit()

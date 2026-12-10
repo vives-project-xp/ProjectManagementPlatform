@@ -108,6 +108,9 @@ async def test_a_teacher_makes_the_slideshow_and_sends_it_now(
     user.find(marker=f"demo-publish-slideshow-{found['id']}").click()
 
     await user.should_see("It goes to the TikTok inbox within a minute", retries=30)
+    # Once is enough: the button can't be pressed again.
+    [button] = user.find(marker=f"demo-publish-slideshow-{found['id']}").elements
+    assert not button.enabled
     now = await api.latest_slideshow(staff)
     moment = datetime.fromisoformat(now["scheduled_for"])
     assert moment <= datetime.now(UTC) + timedelta(seconds=5)

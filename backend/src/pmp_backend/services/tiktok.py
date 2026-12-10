@@ -42,6 +42,12 @@ KNOWN_ERRORS = {
         "Privacy, Private account)."
     ),
     "spam_risk_too_many_posts": "TikTok's daily post limit for the account is reached.",
+    # The inbox needs a recent TikTok app on the account's phone (R27).
+    "app_version_check_failed": (
+        "The TikTok app on the phone of the TikTok account is too old for the "
+        "inbox: update it (App Store or Play Store; switch on automatic updates "
+        "there so it doesn't happen again), then send it again."
+    ),
 }
 
 

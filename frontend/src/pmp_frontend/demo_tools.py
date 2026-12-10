@@ -117,12 +117,15 @@ def publish_now_button(suggestion_id: int, started: Callable[[], None]) -> None:
         except api.ApiError as problem:
             ui.notify(problem.message, type="negative")
             return
+        # Once is enough: the page reloads when it went out (or failed).
+        button.disable()
         ui.notify("It is published within a minute; this page looks again by itself.")
         started()
 
-    ui.button("Publish now (demo)", icon="bolt", on_click=publish).props(
-        "dense outline no-caps size=sm color=primary"
-    ).classes("px-2 shrink-0").mark(f"demo-publish-{suggestion_id}")
+    button = ui.button("Publish now (demo)", icon="bolt", on_click=publish).props(
+        "outline no-caps color=primary"
+    )
+    button.classes("shrink-0").mark(f"demo-publish-{suggestion_id}")
 
 
 def publish_slideshow_now_button(
@@ -134,12 +137,15 @@ def publish_slideshow_now_button(
         except api.ApiError as problem:
             ui.notify(problem.message, type="negative")
             return
+        # Once is enough: the page reloads when it went out (or failed).
+        button.disable()
         ui.notify(
             "It goes to the TikTok inbox within a minute; this page looks again "
             "by itself."
         )
         started()
 
-    ui.button("Send now (demo)", icon="bolt", on_click=publish).props(
-        "dense outline no-caps size=sm color=primary"
-    ).classes("px-2 shrink-0").mark(f"demo-publish-slideshow-{slideshow_id}")
+    button = ui.button("Send now (demo)", icon="bolt", on_click=publish).props(
+        "outline no-caps color=primary"
+    )
+    button.classes("shrink-0").mark(f"demo-publish-slideshow-{slideshow_id}")
