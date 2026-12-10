@@ -79,7 +79,7 @@ async def test_a_deadline_for_all_projects_shows_on_the_planning_screen(user: Us
     await user.should_not_see(marker="edit-deadline")
 
 
-async def test_a_student_sees_the_planning_on_my_project(user: User):
+async def test_a_student_sees_the_planning_on_their_planning_page(user: User):
     await ready_to_work(user, "student")
     email, password = STARTING_ACCOUNTS["superuser"]
     staff, _ = await api.login(email, password)
@@ -103,11 +103,17 @@ async def test_a_student_sees_the_planning_on_my_project(user: User):
         {"title": "Poster due", "due_at": f"{in_days(2)}T23:59:00+01:00"},
     )
 
-    await user.open("/my-project")
+    await user.open("/planning")
 
-    await user.should_see(marker="my-planning", retries=30)
+    await user.should_see(marker="planning", retries=30)
     await user.should_see("Poster due", retries=30)
+    await user.should_see(marker="tag-deadline")
     await user.should_not_see(marker="add-deadline")
+    await user.should_not_see(marker="edit-deadline")
+    # Not on My project any more (R22).
+    await user.open("/my-project")
+    await user.should_see("Drone", retries=30)
+    await user.should_not_see(marker="my-planning")
 
 
 async def test_teacher_sets_a_weekly_meeting_the_student_sees_it(user: User):
@@ -143,7 +149,7 @@ async def test_teacher_sets_a_weekly_meeting_the_student_sees_it(user: User):
         },
     )
 
-    await user.open("/my-project")
+    await user.open("/planning")
 
     await user.should_see(marker="weekly-slot", retries=30)
     await user.should_see("Every Tuesday 10:00–10:30 · B2.14", retries=30)

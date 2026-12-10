@@ -43,6 +43,7 @@ NAVIGATION: dict[str, list[tuple[str, str, str]]] = {
     "student": [
         ("My project", "/my-project", "work"),
         ("Weekly update", "/weekly-update", "edit_note"),
+        ("Planning", "/planning", "event"),
         ("Chat", "/chat", "chat"),
     ],
     # People outside VIVES who follow Projects (spec #132).
