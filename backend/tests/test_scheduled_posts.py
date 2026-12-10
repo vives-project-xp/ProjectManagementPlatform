@@ -213,3 +213,40 @@ def test_only_waiting_suggestions_can_be_posted(
     assert act(client, teams.staff, found["Bravo"][0], "posted").status_code == 409
     student = teams.members["Charlie"]
     assert act(client, student, found["Charlie"][0], "post").status_code == 403
+
+
+def test_a_scheduled_post_text_is_edited_and_keeps_its_time(
+    client: TestClient, llm: FakeLLM, settings: Settings
+):
+    teams, found = three_projects(client, llm, settings)
+    suggestion_id = found["Alpha"][0]
+    # Not Scheduled yet: that is edited in Review.
+    early = client.put(
+        f"/api/post-suggestions/{suggestion_id}/scheduled-text",
+        json={"title": "New", "caption": "x"},
+        headers=teams.staff,
+    )
+    assert early.status_code == 409
+    posted = act(client, teams.staff, suggestion_id, "post").json()
+
+    edited = client.put(
+        f"/api/post-suggestions/{suggestion_id}/scheduled-text",
+        json={"title": " A new title ", "caption": "Even beter. " + posted["caption"]},
+        headers=teams.staff,
+    )
+
+    assert edited.status_code == 200, edited.text
+    body = edited.json()
+    assert body["title"] == "A new title"
+    assert body["caption"].startswith("Even beter. ")
+    assert body["state"] == "scheduled"
+    assert body["scheduled_for"] == posted["scheduled_for"]
+    assert body["chosen"] == posted["chosen"]
+    # The same rules as in Review.
+    broken = client.put(
+        f"/api/post-suggestions/{suggestion_id}/scheduled-text",
+        json={"title": "A new title", "caption": "No hashtags at all"},
+        headers=teams.staff,
+    )
+    assert broken.status_code == 422
+    assert "hashtags" in broken.json()["detail"]

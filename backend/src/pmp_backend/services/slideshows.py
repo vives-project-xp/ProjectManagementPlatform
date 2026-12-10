@@ -458,6 +458,22 @@ def edit(
     session.commit()
 
 
+def edit_scheduled_text(
+    session: Session, user: User, slideshow_id: int, *, title: str, caption: str
+) -> None:
+    """Change the text of a Posted (Scheduled) slideshow before it is sent
+    (R32); its Posting time and photos stay."""
+    slideshow = _locked(session, slideshow_id, {"scheduled"})
+    title, caption = title.strip(), caption.strip()
+    fixed = social.get_settings(session).fixed_hashtags
+    problems = post_ai.text_problems(title, caption, fixed, MAX_TITLE)
+    if problems:
+        raise ReviewError("The slideshow needs " + ", ".join(problems) + ".")
+    slideshow.title, slideshow.caption = title, caption
+    _reviewed(session, slideshow, user)
+    session.commit()
+
+
 def set_photos(
     session: Session, user: User, slideshow_id: int, medium_ids: list[int]
 ) -> None:

@@ -257,3 +257,23 @@ def test_a_slideshow_photo_is_sent_within_tiktoks_1080p(tmp_path):
     assert tall.format == flat.format == "JPEG"
     assert tall.size == (1080, 1440)
     assert flat.size == (1080, 810)
+
+
+def test_a_posted_slideshow_text_is_edited_before_it_is_sent(
+    client: TestClient, llm: FakeLLM, settings: Settings
+):
+    teams, slideshow, _ = waiting_slideshow(client, llm, settings)
+    made_long_ago(client, slideshow)
+    found = slideshow_act(client, teams.staff, slideshow, "post").json()
+
+    response = client.put(
+        f"/api/slideshows/{slideshow}/scheduled-text",
+        json={"title": "Onze week", "caption": "Kijk mee! " + found["caption"]},
+        headers=teams.staff,
+    )
+
+    assert response.status_code == 204, response.text
+    now = latest(client, teams.staff)
+    assert now["state"] == "scheduled"
+    assert (now["title"], now["scheduled_for"]) == ("Onze week", found["scheduled_for"])
+    assert now["caption"].startswith("Kijk mee! ")

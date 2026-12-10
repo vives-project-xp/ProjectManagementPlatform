@@ -16,6 +16,18 @@ Numbers like #24 are GitHub issues or pull requests on [vives-project-xp/Project
 
 Newest first. Each request has the same four parts: **Before**, **Asked**, **Changed**, **Where**.
 
+### R32. Edit a Scheduled post (2026-12-10)
+
+**Before.** To change a Scheduled post's text it had to be pulled back to Review and Posted again, which gave it a new Posting time.
+
+**Asked.** *"shouldnt we add an edit button so teachers and superusers can still edit the scheduled posts"*.
+
+**Changed.**
+- An **Edit** button on every Scheduled row (Instagram post, TikTok video, Weekly slideshow) opens the title and caption; **Save** keeps the Posting time and photo. The same rules as in Review (length, fixed hashtags, emoji). A post that went out meanwhile can't be changed.
+- A TikTok video sent to the inbox now says on its card (and under the inbox switch) that TikTok takes no text with a video: copy the caption and paste it in the app. (The slideshow does get its text: TikTok's photo route takes it.)
+
+**Where.** Backend `suggestions.edit_scheduled_text`, `slideshows.edit_scheduled_text`, `PUT /api/post-suggestions/{id}/scheduled-text`, `PUT /api/slideshows/{id}/scheduled-text`; frontend `scheduled_page.py` (`_editing`), `review_page.py`, `api.py`; `docs/user-guide.md`.
+
 ### R31. Open a photo or video big on Scheduled posts (2026-12-10)
 
 **Before.** The thumbnails on Scheduled posts were small and a video was only a dark tile with a play sign.
@@ -474,7 +486,8 @@ Newest first. "Live" means deployed to the VIVES VM by the Deploy workflow. "Mig
 | Fixed | The Weekly slideshow's photos are sent to TikTok fitted in 1080 x 1920 (TikTok refused phone photos with *picture_size_check_failed*) | | #194 |
 | Changed | **R29, dd/mm/yyyy:** every date field reads day first with a calendar to pick from, whatever the browser's language | | #198 |
 | Changed | **R30, 24-hour times:** every time field reads hh:mm with a 24-hour clock to pick from | | #199 |
-| Changed | **R31:** a thumbnail on Scheduled posts opens the photo or video big | | |
+| Changed | **R31:** a thumbnail on Scheduled posts opens the photo or video big | | #200 |
+| Changed | **R32, Edit a Scheduled post:** title and caption, keeping the Posting time; TikTok inbox videos say to paste the caption | | |
 | Docs | **Reproducible documentation for the final deliverable:** a new README landing page with screenshots, quick start and an index of every document; `docs/installation.md` (local run, tests, a fresh server with the self-hosted runner, every setting, every account, troubleshooting), `docs/user-guide.md` (per Role), `docs/architecture.md` (block and deployment diagrams like the course guide's Appendix A) and `docs/development-process.md`; `.env.example` gained `SITE_URL`, `BACKUP_PATH`, `COMPOSE_FILE`, `VAPID_*` and `DEMO_TOOLS`; stale Test login, Programme and bare-IP references fixed in `authentik.md`, `backups.md`, `tiktok.md` and ADR 0001/0006 | | #187 |
 
 ### 2026-12-03

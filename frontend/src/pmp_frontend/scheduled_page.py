@@ -92,6 +92,9 @@ def _download_name(post: dict[str, Any]) -> str:
 
 
 TO_POST_CARD = "w-full border-l-4 border-[#e00020]"
+# The same limits as in Review (post_ai.MAX_TITLE, slideshows.MAX_TITLE).
+MAX_TITLE = 80
+MAX_SLIDESHOW_TITLE = 90
 
 
 def _to_post_card(post: dict[str, Any], reload) -> None:
@@ -206,9 +209,11 @@ def _tiktok_to_post_card(post: dict[str, Any], reload) -> None:
             with ui.row().classes("items-center gap-2 no-wrap").mark("tiktok-in-inbox"):
                 ui.icon("inbox", color="primary")
                 ui.label(
-                    "In the TikTok inbox: open TikTok on the VIVES account, open "
-                    "the video from your inbox, add sound or music, paste the "
-                    "caption, choose who can see it and post it; then press Posted."
+                    "In the TikTok inbox: open TikTok on the VIVES account and "
+                    "open the video from your inbox. TikTok doesn't take text "
+                    "with a video: press Copy caption below and paste it there "
+                    "yourself. Add sound or music, choose who can see it and "
+                    "post it; then press Posted."
                 )
         ui.label(post["title"]).classes("font-medium")
         ui.label(post["caption"]).classes("whitespace-pre-wrap")
@@ -260,6 +265,7 @@ class Entry:
         caption: str = "",
         demo_slideshow_id: int | None = None,
         error: str | None = None,
+        edit: Callable[[], Awaitable[None]] | None = None,
     ) -> None:
         self.channel = channel
         self.moment = local(moment)
@@ -275,6 +281,8 @@ class Entry:
         self.demo_slideshow_id = demo_slideshow_id
         # Why the last try to send it failed; it is tried once more.
         self.error = error
+        # Opens the dialog to change the title and caption (R32).
+        self.edit = edit
 
 
 def _pulling_back(
@@ -290,6 +298,59 @@ def _pulling_back(
         await reload()
 
     return pull_back
+
+
+def _editing(
+    call: Callable[[str, int, str, str], Awaitable[Any]],
+    item_id: int,
+    title: str,
+    caption: str,
+    max_title: int,
+    reload,
+) -> Callable[[], Awaitable[None]]:
+    """The Edit button's action: a dialog with the title and caption; Save
+    keeps the Posting time (R32)."""
+
+    async def open_editor() -> None:
+        with ui.dialog() as dialog, ui.card().classes("w-full max-w-2xl"):
+            ui.label("Change the post").classes("text-h6")
+            ui.label(
+                "Its Posting time and photo stay. To choose another photo, pull "
+                "it back to Review."
+            ).classes("text-caption")
+            new_title = (
+                ui.input(f"Title (at most {max_title} characters)", value=title)
+                .props(f"counter maxlength={max_title}")
+                .classes("w-full")
+                .mark("edit-title")
+            )
+            new_caption = (
+                ui.textarea("Caption", value=caption)
+                .props("autogrow counter")
+                .classes("w-full")
+                .mark("edit-caption")
+            )
+            error = ErrorMessage()
+
+            async def save() -> None:
+                try:
+                    await call(
+                        token(), item_id, new_title.value or "", new_caption.value or ""
+                    )
+                except api.ApiError as problem:
+                    error.show(problem.message)
+                    return
+                dialog.close()
+                ui.notify("The post was changed; its Posting time stays.")
+                await reload()
+
+            with ui.row().classes("w-full justify-end"):
+                ui.button("Cancel", on_click=dialog.close).props("flat color=dark")
+                ui.button("Save", on_click=save).mark("save-edit")
+        dialog.on("hide", dialog.delete)
+        dialog.open()
+
+    return open_editor
 
 
 def _entries(found: dict[str, Any], slideshows: dict[str, Any], reload) -> list[Entry]:
@@ -313,6 +374,14 @@ def _entries(found: dict[str, Any], slideshows: dict[str, Any], reload) -> list[
             demo_id=post["id"],
             caption=post["caption"] or "",
             error=post["publish_error"],
+            edit=_editing(
+                api.edit_scheduled_post,
+                post["id"],
+                post["title"] or "",
+                post["caption"] or "",
+                MAX_TITLE,
+                reload,
+            ),
         )
         for post in found["scheduled"]
     ]
@@ -343,6 +412,14 @@ def _entries(found: dict[str, Any], slideshows: dict[str, Any], reload) -> list[
             demo_id=None if post["id"] in on_instagram else post["id"],
             caption=post["caption"] or "",
             error=post["tiktok"]["error"],
+            edit=_editing(
+                api.edit_scheduled_post,
+                post["id"],
+                post["title"] or "",
+                post["caption"] or "",
+                MAX_TITLE,
+                reload,
+            ),
         )
         for post in found["tiktok_scheduled"]
     ]
@@ -365,6 +442,14 @@ def _entries(found: dict[str, Any], slideshows: dict[str, Any], reload) -> list[
             caption=slideshow["caption"] or "",
             demo_slideshow_id=slideshow["id"],
             error=slideshow["publish_error"],
+            edit=_editing(
+                api.edit_scheduled_slideshow,
+                slideshow["id"],
+                slideshow["title"] or "",
+                slideshow["caption"] or "",
+                MAX_SLIDESHOW_TITLE,
+                reload,
+            ),
         )
         for slideshow in slideshows["scheduled"]
     ]
@@ -404,6 +489,10 @@ def _entry_row(entry: Entry, *, first: bool, demo: bool, watch) -> None:
                         f"The last try failed: {entry.error} It is tried once "
                         "more 10 minutes later, then it comes to To post today."
                     ).classes("text-xs text-[#e00020]")
+        if entry.edit is not None:
+            ui.button("Edit", icon="edit", on_click=entry.edit).props(
+                "outline no-caps color=dark"
+            ).classes("shrink-0").mark(f"{entry.marker}-edit")
         ui.button("Pull back", icon="undo", on_click=entry.pull_back).props(
             "outline no-caps color=dark"
         ).classes("shrink-0").mark(entry.pull_back_marker)

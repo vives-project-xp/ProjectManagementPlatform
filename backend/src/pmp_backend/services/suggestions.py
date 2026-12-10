@@ -295,6 +295,39 @@ def edit(
     return suggestion
 
 
+def edit_scheduled_text(
+    session: Session, reviewer: User, suggestion_id: int, *, title: str, caption: str
+) -> PostSuggestion:
+    """Change the title and caption of a post that is Scheduled (on Instagram,
+    or only its TikTok video), on the same rules as in Review (R32); its
+    Posting time and photo stay. A post that went out meanwhile can't be
+    changed any more."""
+    suggestion = session.scalar(
+        select(PostSuggestion)
+        .where(PostSuggestion.id == suggestion_id)
+        .with_for_update(of=PostSuggestion)
+        .execution_options(populate_existing=True)
+    )
+    if suggestion is None:
+        raise ReviewNotFoundError("This Post suggestion doesn't exist (any more).")
+    tiktok = suggestion.tiktok_post
+    if suggestion.state != "scheduled" and (
+        tiktok is None or tiktok.state != "scheduled"
+    ):
+        raise ReviewConflictError(
+            "This post isn't Scheduled any more: reload the page."
+        )
+    title, caption = title.strip(), caption.strip()
+    hashtags = social.get_settings(session).fixed_hashtags
+    problems = post_ai.text_problems(title, caption, hashtags)
+    if problems:
+        raise ReviewError("The post needs " + ", ".join(problems) + ".")
+    suggestion.title, suggestion.caption = title, caption
+    mark_reviewed(session, suggestion, reviewer)
+    session.commit()
+    return suggestion
+
+
 def refuse(
     session: Session, reviewer: User, suggestion_id: int, reason: str | None
 ) -> PostSuggestion:

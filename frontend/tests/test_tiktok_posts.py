@@ -191,3 +191,25 @@ async def test_a_video_in_the_inbox_is_marked_posted(
     await user.should_see("Marked as posted on TikTok.", retries=30)
     [found] = await api.post_suggestions(staff)
     assert found["tiktok"]["state"] == "posted_by_hand"
+
+
+async def test_a_scheduled_video_text_is_edited(
+    user: User, backend_in_process, tmp_path: Path
+) -> None:
+    staff, suggestion = await suggestion_with_video(backend_in_process, tmp_path)
+    await api.post_suggestion(
+        staff, suggestion, {"also_on_tiktok": True, "to_inbox": True}
+    )
+    await ready_to_work(user, "teacher")
+    await user.open("/scheduled-posts")
+    await user.should_see(marker=f"tiktok-scheduled-{suggestion}", retries=30)
+
+    user.find(marker=f"tiktok-scheduled-{suggestion}-edit").click()
+    await user.should_see("Change the post")
+    user.find(marker="edit-title").elements.pop().set_value("A better title")
+    user.find(marker="save-edit").click()
+
+    await user.should_see("its Posting time stays", retries=30)
+    [found] = await api.post_suggestions(staff)
+    assert found["title"] == "A better title"
+    assert found["tiktok"]["state"] == "scheduled"

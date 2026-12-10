@@ -145,8 +145,9 @@ class SuggestionCard:
             ).mark("tiktok-inbox")
             ui.label(
                 "At its Posting time the video lands in the TikTok app's inbox of "
-                "the VIVES account; there you add sound, the caption (Copy caption "
-                "on Scheduled posts) and who can see it, then press Posted here."
+                "the VIVES account, without text (TikTok doesn't take it with a "
+                "video): there you add sound, paste the caption (Copy caption on "
+                "Scheduled posts) and choose who can see it, then press Posted."
             ).classes("text-caption").bind_visibility_from(inbox, "value")
             direct = (
                 ui.column()
