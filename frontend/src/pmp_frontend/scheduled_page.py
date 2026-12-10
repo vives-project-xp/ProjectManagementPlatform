@@ -397,7 +397,14 @@ def _published_tile(
             _thumbnail(medium, "w-40 h-40")
             with ui.row().classes("absolute left-1 bottom-1"):
                 _tag(channel)
-        ui.label(title).classes("text-sm font-medium leading-tight")
+        # Long words (a URL, "projectmanagementplatform") break inside the
+        # tile; at most two lines, the whole title on hover.
+        ui.label(title).classes(
+            "w-full text-sm font-medium leading-tight [overflow-wrap:anywhere]"
+        ).style(
+            "display:-webkit-box;-webkit-line-clamp:2;"
+            "-webkit-box-orient:vertical;overflow:hidden"
+        ).tooltip(title)
         with ui.row().classes("items-center gap-2"):
             if when:
                 ui.label(local(when).strftime("%d/%m %H:%M")).classes("text-caption")

@@ -385,6 +385,7 @@ Newest first. "Live" means deployed to the VIVES VM by the Deploy workflow. "Mig
 | Changed | **R22, Students' own Planning tab:** their Project's planning in the same day cards, read-only; no planning card on My project any more | | #184 |
 | Changed | **R23, popup for empty required fields** on Post (photo/video, title, caption, who can see it on TikTok) and on the slideshow's Post | | #185 |
 | Changed | **R24, Scheduled posts in day cards** like Planning: counts, To post today, every channel per day, published photo grid | | #186 |
+| Fixed | **R24 follow-up:** long titles in Published lately ran into the next tile; now they break inside the tile, at most two lines, the whole title on hover | | |
 | Docs | **Reproducible documentation for the final deliverable:** a new README landing page with screenshots, quick start and an index of every document; `docs/installation.md` (local run, tests, a fresh server with the self-hosted runner, every setting, every account, troubleshooting), `docs/user-guide.md` (per Role), `docs/architecture.md` (block and deployment diagrams like the course guide's Appendix A) and `docs/development-process.md`; `.env.example` gained `SITE_URL`, `BACKUP_PATH`, `COMPOSE_FILE`, `VAPID_*` and `DEMO_TOOLS`; stale Test login, Programme and bare-IP references fixed in `authentik.md`, `backups.md`, `tiktok.md` and ADR 0001/0006 | | #187 |
 
 ### 2026-12-03
