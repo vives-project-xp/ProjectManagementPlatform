@@ -8,7 +8,7 @@ from pydantic import BaseModel
 
 from pmp_backend.api.deps import SessionDep, SettingsDep, TeacherOrSuperuserDep
 from pmp_backend.api.schemas import ProjectRefOut
-from pmp_backend.services import demo, suggestions
+from pmp_backend.services import demo, slideshows, suggestions
 
 router = APIRouter(prefix="/api/demo", tags=["demo"])
 
@@ -77,3 +77,39 @@ def publish_now(
 ) -> None:
     """The publishing job takes it within a minute."""
     demo.publish_now(session, suggestion_id)
+
+
+def _write_slideshow(make_session, llm, slideshow_id: int) -> None:
+    with make_session() as session:
+        slideshows.attempt(
+            session, llm, slideshow_id, datetime.now(slideshows.BRUSSELS)
+        )
+
+
+@router.post("/slideshow", status_code=status.HTTP_201_CREATED)
+def make_slideshow(
+    request: Request,
+    background: BackgroundTasks,
+    session: SessionDep,
+    staff: TeacherOrSuperuserDep,
+) -> MadeOut:
+    """This week's Weekly slideshow now; the AI writes its text in the
+    background."""
+    slideshow_id = demo.make_slideshow(session)
+    background.add_task(
+        _write_slideshow,
+        request.app.state.sessionmaker,
+        request.app.state.llm,
+        slideshow_id,
+    )
+    return MadeOut(id=slideshow_id)
+
+
+@router.post(
+    "/slideshows/{slideshow_id}/publish-now", status_code=status.HTTP_204_NO_CONTENT
+)
+def publish_slideshow_now(
+    slideshow_id: int, session: SessionDep, staff: TeacherOrSuperuserDep
+) -> None:
+    """The publishing job sends it to the TikTok inbox within a minute."""
+    demo.publish_slideshow_now(session, slideshow_id)

@@ -1,9 +1,11 @@
 """Demo tools (#181), only while DEMO_TOOLS=true: show the whole social-media
 flow on demand. A Weekly update gets its AI Post suggestion now instead of a
 week after its Upload week, and a Scheduled post is published now instead of
-at its Posting time. Temporary: switch DEMO_TOOLS off after the demo."""
+at its Posting time; the Weekly slideshow is put together now instead of at
+the Slideshow cut-off, and sent to the TikTok inbox now. Temporary: switch
+DEMO_TOOLS off after the demo."""
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from pmp_backend.domain import ProjectStatus
@@ -12,8 +14,10 @@ from pmp_backend.models import (
     PostSuggestion,
     Project,
     TikTokPost,
+    WeeklySlideshow,
     WeeklyUpdate,
 )
+from pmp_backend.services import slideshows
 from pmp_backend.services.suggestions import _usable
 
 
@@ -96,4 +100,58 @@ def publish_now(session: Session, suggestion_id: int) -> None:
         suggestion.scheduled_for = now
     if tiktok is not None:
         tiktok.scheduled_for = now
+    session.commit()
+
+
+# The Weekly slideshow (the slideshow demo button)
+
+# A slideshow in these states may be put together again.
+REPLACEABLE = (*slideshows.STILL_IN_REVIEW, "none", "refused", "dropped")
+
+
+def make_slideshow(session: Session) -> int:
+    """Put together the Weekly slideshow of the latest Upload week with a
+    Posted suggestion now, without waiting for the Slideshow cut-off; one of
+    that week still in Review is put together again. Its id."""
+    week = session.scalar(
+        select(WeeklyUpdate.closes_at)
+        .join(PostSuggestion, PostSuggestion.weekly_update_id == WeeklyUpdate.id)
+        .where(PostSuggestion.state.in_(slideshows.POSTED))
+        .order_by(WeeklyUpdate.closes_at.desc())
+        .limit(1)
+    )
+    if week is None:
+        raise DemoError("No Post suggestion was Posted yet: Post one first.")
+    existing = session.scalar(
+        select(WeeklySlideshow)
+        .where(WeeklySlideshow.closes_at == week)
+        .with_for_update(of=WeeklySlideshow)
+    )
+    if existing is not None:
+        if existing.state not in REPLACEABLE:
+            raise DemoError("This week's slideshow was already Posted.")
+        session.execute(
+            delete(WeeklySlideshow).where(WeeklySlideshow.id == existing.id)
+        )
+        session.flush()
+    slideshow_id = slideshows.build_for(session, week)
+    if slideshow_id is None:
+        raise DemoError("The slideshow is being put together already.")
+    return slideshow_id
+
+
+def publish_slideshow_now(session: Session, slideshow_id: int) -> None:
+    """Give a Posted (Scheduled) slideshow the Posting time now: it goes to
+    the TikTok inbox within a minute."""
+    slideshow = session.scalar(
+        select(WeeklySlideshow)
+        .where(WeeklySlideshow.id == slideshow_id)
+        .with_for_update(of=WeeklySlideshow)
+    )
+    if slideshow is None:
+        raise NotFound("Weekly slideshow not found.")
+    if slideshow.state != "scheduled":
+        raise DemoError("Only a Posted (Scheduled) slideshow can be sent now.")
+    slideshow.scheduled_for = session.scalar(select(func.now()))
+    slideshow.publish_retry_at = None
     session.commit()

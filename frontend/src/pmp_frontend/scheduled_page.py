@@ -223,6 +223,7 @@ class Entry:
         pull_back_marker: str,
         demo_id: int | None = None,
         caption: str = "",
+        demo_slideshow_id: int | None = None,
     ) -> None:
         self.channel = channel
         self.moment = local(moment)
@@ -235,6 +236,7 @@ class Entry:
         self.pull_back_marker = pull_back_marker
         self.demo_id = demo_id
         self.caption = caption
+        self.demo_slideshow_id = demo_slideshow_id
 
 
 def _pulling_back(
@@ -317,6 +319,7 @@ def _entries(found: dict[str, Any], slideshows: dict[str, Any], reload) -> list[
             ),
             "pull-back-slideshow",
             caption=slideshow["caption"] or "",
+            demo_slideshow_id=slideshow["id"],
         )
         for slideshow in slideshows["scheduled"]
     ]
@@ -350,6 +353,8 @@ def _entry_row(entry: Entry, *, first: bool, demo: bool, watch) -> None:
         ).classes("px-2 shrink-0").mark(entry.pull_back_marker)
         if demo and entry.demo_id is not None:
             demo_tools.publish_now_button(entry.demo_id, watch)
+        if demo and entry.demo_slideshow_id is not None:
+            demo_tools.publish_slideshow_now_button(entry.demo_slideshow_id, watch)
 
 
 def _day_cards(entries: list[Entry], *, demo: bool, watch) -> None:

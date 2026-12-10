@@ -435,7 +435,7 @@ def register() -> None:
 
         @ui.refreshable
         async def found_list() -> None:
-            await demo_tools.suggestion_card(found_list.refresh)
+            await demo_tools.suggestion_card(found_list.refresh, slideshow.refresh)
             found = await api.post_suggestions(token(), mine=bool(only_mine.value))
             if not found:
                 ui.label("No Post suggestions yet.")

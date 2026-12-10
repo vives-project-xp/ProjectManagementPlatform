@@ -211,7 +211,16 @@ def build_due(session: Session, now: datetime) -> int | None:
         settings.slideshow_cutoff_weekday, settings.slideshow_cutoff_time, now
     )
     week = week_for(session, cutoff)
-    if week is None or session.scalar(
+    if week is None:
+        session.commit()
+        return None
+    return build_for(session, week)
+
+
+def build_for(session: Session, week: datetime) -> int | None:
+    """Put together the slideshow of the Upload week closing at `week` if it
+    has none yet; its id. (The demo tools call it without the cut-off.)"""
+    if session.scalar(
         select(WeeklySlideshow.id).where(WeeklySlideshow.closes_at == week)
     ):
         session.commit()

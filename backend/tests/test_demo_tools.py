@@ -100,3 +100,48 @@ def test_a_scheduled_post_is_published_now(
     assert moment <= datetime.now(moment.tzinfo) + timedelta(seconds=5)
     with client.app.state.sessionmaker() as session:
         assert posting.run_once(session, datetime.now(moment.tzinfo)) == [suggestion_id]
+
+
+def test_the_weekly_slideshow_is_made_and_sent_now(
+    client: TestClient, llm: FakeLLM, settings: Settings
+):
+    teams = Teams(client)
+    teams.project("Alpha")
+    closes = teams.week("Alpha")
+    [suggestion_id] = make_suggestions(client, llm, settings, teams.staff, closes)[
+        "Alpha"
+    ]
+    nothing_posted = client.post("/api/demo/slideshow", headers=teams.staff)
+    assert nothing_posted.status_code == 409
+    assert "Post one first" in nothing_posted.json()["detail"]
+    act(client, teams.staff, suggestion_id, "post")
+
+    # Long before the Slideshow cut-off.
+    made = client.post("/api/demo/slideshow", headers=teams.staff)
+
+    assert made.status_code == 201, made.text
+    found = client.get("/api/slideshows/latest", headers=teams.staff).json()
+    assert (found["id"], found["state"]) == (made.json()["id"], "waiting")
+    assert len(found["photos"]) == 1
+    # Still in Review: put together again (e.g. after another Post).
+    again = client.post("/api/demo/slideshow", headers=teams.staff)
+    assert again.status_code == 201, again.text
+    slideshow = again.json()["id"]
+    not_yet = client.post(
+        f"/api/demo/slideshows/{slideshow}/publish-now", headers=teams.staff
+    )
+    assert not_yet.status_code == 409
+    posted = client.post(f"/api/slideshows/{slideshow}/post", headers=teams.staff)
+    assert posted.status_code == 200, posted.text
+    planned = datetime.fromisoformat(posted.json()["scheduled_for"])
+
+    response = client.post(
+        f"/api/demo/slideshows/{slideshow}/publish-now", headers=teams.staff
+    )
+
+    assert response.status_code == 204, response.text
+    now = client.get("/api/slideshows/latest", headers=teams.staff).json()
+    moment = datetime.fromisoformat(now["scheduled_for"])
+    assert moment <= planned
+    assert moment <= datetime.now(moment.tzinfo) + timedelta(seconds=5)
+    assert client.post("/api/demo/slideshow", headers=teams.staff).status_code == 409
