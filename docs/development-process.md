@@ -81,7 +81,7 @@ How to run the tests yourself: [`installation.md`](installation.md#3-run-the-tes
 | Everything that changed | [`docs/CHANGELOG.md`](CHANGELOG.md) |
 | Specs and tickets | [GitHub Issues](https://github.com/vives-project-xp/ProjectManagementPlatform/issues?q=is%3Aissue) |
 | Weekly scrum notes | [`Scrum/scrum.md`](../Scrum/scrum.md) |
-| Posters, promo video, demo photos | [`poster_project_manager.png`](../poster_project_manager.png), [`Final_Poster_Project_Management_Platform.pdf`](../Final_Poster_Project_Management_Platform.pdf), [`Media/`](../Media/) |
+| Posters, promo video, demo photos | [`poster_project_manager.png`](../Media/poster_project_manager.png), [`Final_Poster_Project_Management_Platform.pdf`](../Media/Final_Poster_Project_Management_Platform.pdf), [`Media/`](../Media/) |
 | Terms of Service and Privacy Policy (for the TikTok app) | [`docs/legal/`](legal/) |
 
 Secrets (tokens, passwords, keys) are never written in any of these: only in `/opt/pmp/.env` on the server.

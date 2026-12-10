@@ -91,8 +91,8 @@ CONTEXT.md          the domain language
 
 | Deliverable | File |
 |---|---|
-| Introduction poster | [`poster_project_manager.png`](poster_project_manager.png) |
-| Final poster | [`Final_Poster_Project_Management_Platform.pdf`](Final_Poster_Project_Management_Platform.pdf) |
+| Introduction poster | [`poster_project_manager.png`](Media/poster_project_manager.png) |
+| Final poster | [`Final_Poster_Project_Management_Platform.pdf`](Media/Final_Poster_Project_Management_Platform.pdf) |
 | Photos and video for social media | [`Media/promo.mp4`](Media/promo.mp4), screenshots in [`docs/images/`](docs/images/) |
 | Final presentation | **TODO (team):** add the slides (PDF) of the 17 December 2026 presentation, e.g. as `docs/presentation.pdf`, and link them here |
 | Documentation | [`docs/`](docs/) (see the table above) |
