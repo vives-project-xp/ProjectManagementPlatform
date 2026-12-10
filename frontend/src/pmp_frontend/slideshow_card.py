@@ -9,7 +9,7 @@ from nicegui import app, ui
 from starlette.responses import Response
 
 from pmp_frontend import api
-from pmp_frontend.shell import ErrorMessage, SaveButton, confirm, token
+from pmp_frontend.shell import ErrorMessage, SaveButton, confirm, missing_fields, token
 from pmp_frontend.social_page import medium_url
 from pmp_frontend.times import shown
 
@@ -163,6 +163,17 @@ class SlideshowCard:
         await self.reload()
 
     async def _post(self) -> None:
+        missing = [
+            what
+            for what, value in (
+                ("A title", self.slideshow["title"]),
+                ("A caption", self.slideshow["caption"]),
+            )
+            if not (value or "").strip()
+        ]
+        if missing:
+            await missing_fields(missing)
+            return
         question = (
             "Post the slideshow? It goes to TikTok at its Posting time (or within a "
             "minute when that has passed); you can pull it back until then."
