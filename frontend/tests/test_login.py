@@ -84,3 +84,19 @@ async def test_login_page_has_no_test_login_by_default(user: User):
     await user.should_see(marker="log-in")
 
     await user.should_not_see("Test login")
+
+
+def test_after_login_only_pages_of_this_site_are_opened():
+    from pmp_frontend.pages import _back_to
+
+    assert _back_to("/projects/3?tab=chat") == "/projects/3?tab=chat"
+    for elsewhere in (
+        None,
+        "",
+        "https://evil.example",
+        "//evil.example",
+        "/\evil.example",
+        "/\t/evil.example",
+        "/\n/evil.example",
+    ):
+        assert _back_to(elsewhere) is None

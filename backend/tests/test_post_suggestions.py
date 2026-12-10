@@ -236,6 +236,10 @@ def test_missing_spaces_in_the_ais_text_are_put_back():
     assert tidy("Kijk op vives.be om 16:00, 1,5 uur") == (
         "Kijk op vives.be om 16:00, 1,5 uur"
     )
+    # Names written with capitals after a dot stay whole.
+    assert tidy("Kijk op www.VIVES.be, met Node.JS en Socket.IO") == (
+        "Kijk op www.VIVES.be, met Node.JS en Socket.IO"
+    )
     assert tidy("  #VIVEShogeschool #ElektronicaICT ") == (
         "#VIVEShogeschool #ElektronicaICT"
     )

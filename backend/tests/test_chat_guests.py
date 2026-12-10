@@ -164,3 +164,29 @@ def test_archiving_ends_guest_access(client: TestClient):
     assert people(client, teacher, drone) == [("Teacher Account", "Product Owner")]
     added = client.post(guests_url(drone), json={"user_id": lotte_id}, headers=teacher)
     assert added.status_code == 409
+
+
+def test_a_guest_who_joins_the_team_and_then_leaves_it_loses_the_chat(
+    client: TestClient,
+):
+    teacher = ready_to_work(client, "teacher")
+    superuser = ready_to_work(client, "superuser")
+    drone = create_project(client, teacher, "Drone")
+    robot = create_project(client, teacher, "Robot")
+    lotte = logged_in_student(client, superuser, "Lotte")
+    lotte_id = user_id(client, superuser, "Lotte Peeters")
+    client.post(guests_url(drone), json={"user_id": lotte_id}, headers=teacher)
+
+    assert add_member(client, teacher, drone, lotte_id).status_code < 300
+    # A Member now, no longer a Guest too.
+    assert people(client, teacher, drone) == [
+        ("Teacher Account", "Product Owner"),
+        ("Lotte Peeters", "Member"),
+    ]
+    add_member(client, teacher, robot, lotte_id, confirm_move=True)
+
+    messages = client.get(f"/api/projects/{drone}/chat/messages", headers=lotte)
+    assert messages.status_code == 403
+    assert [c["title"] for c in client.get("/api/chats", headers=lotte).json()] == [
+        "Robot"
+    ]

@@ -532,7 +532,7 @@ def notifications(
 ) -> NotificationsOut:
     """What a browser notification should show since the last look (#148);
     pages ask every minute."""
-    latest = chat.latest_message_id(session)
+    latest = chat.latest_message_id(session, user)
     found = [] if since is None else chat.notifications(session, user, since)
     return NotificationsOut(
         latest=latest,

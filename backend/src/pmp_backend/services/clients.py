@@ -2,12 +2,12 @@
 and give one of a Project's Clients the Client Product Owner label; a Client
 sees the Projects they follow read-only."""
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from pmp_backend.domain import ProjectStatus, Role
 from pmp_backend.errors import Conflict, NotFound, Refused
-from pmp_backend.models import Project, ProjectClient, User
+from pmp_backend.models import ChatGuest, Project, ProjectClient, User
 from pmp_backend.services.projects import changeable_project
 
 NOT_FOLLOWED = "You don't follow this Project."
@@ -53,6 +53,12 @@ def add_client(session: Session, project_id: int, client_id: int) -> Project:
     if _link(project, client_id) is not None:
         raise ClientConflictError(f"{client.full_name} already follows this Project.")
     session.add(ProjectClient(project_id=project.id, client_id=client.id))
+    # No longer a Guest of this Chat: unlinking must close it (audit).
+    session.execute(
+        delete(ChatGuest).where(
+            ChatGuest.project_id == project.id, ChatGuest.user_id == client.id
+        )
+    )
     session.commit()
     session.refresh(project)
     return project

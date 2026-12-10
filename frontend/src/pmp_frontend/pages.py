@@ -178,8 +178,13 @@ WAIT_SECONDS = 3.0
 
 
 def _back_to(to: str | None) -> str | None:
-    """Only a page of this site (no other host)."""
-    return to if to and to.startswith("/") and not to.startswith("//") else None
+    """Only a page of this site (no other host). Browsers read a backslash as
+    a slash and skip tabs and newlines, so those are refused too (audit)."""
+    if not to or not to.startswith("/") or to.startswith("//"):
+        return None
+    if "\\" in to or any(ord(c) < 0x20 or ord(c) == 0x7F for c in to):
+        return None
+    return to
 
 
 def _waiting_card(to: str | None) -> None:

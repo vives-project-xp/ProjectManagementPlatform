@@ -648,6 +648,19 @@ def publish_due(
         urls = _links(session, settings, slideshow, now)
         # The links must exist before TikTok downloads the photos.
         session.commit()
+        # Locked while sending: Edit and Pull back wait, then find it sent (audit).
+        slideshow = session.scalar(
+            select(WeeklySlideshow)
+            .where(
+                WeeklySlideshow.id == slideshow_id,
+                WeeklySlideshow.state == "scheduled",
+            )
+            .with_for_update(of=WeeklySlideshow, skip_locked=True)
+            .execution_options(populate_existing=True)
+        )
+        if slideshow is None:
+            session.rollback()
+            continue
         try:
             slideshow.publish_id = tiktok.send_photos_to_inbox(
                 token, urls, slideshow.title or "", slideshow.caption or ""

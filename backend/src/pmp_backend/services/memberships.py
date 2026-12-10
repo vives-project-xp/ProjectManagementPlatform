@@ -4,11 +4,12 @@ A Student is a Member of at most one Project (`users.project_id`). Deactivated
 Students stay Members and count towards the Team size.
 """
 
+from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from pmp_backend.domain import Role
 from pmp_backend.errors import Conflict, NotFound, Refused
-from pmp_backend.models import Project, User
+from pmp_backend.models import ChatGuest, Project, User
 from pmp_backend.services.projects import changeable_project
 
 MOVE_CONFIRMATION_NEEDED = "move_confirmation_needed"
@@ -47,6 +48,13 @@ def add_member(
         )
     # One update: leaving the old Project and joining this one happen together.
     student.project = project
+    # A Guest who becomes a Member is no longer a Guest: otherwise the Guest
+    # row would keep the Chat open after they leave the team (audit).
+    session.execute(
+        delete(ChatGuest).where(
+            ChatGuest.project_id == project.id, ChatGuest.user_id == student.id
+        )
+    )
     session.commit()
     session.refresh(project)
     return project

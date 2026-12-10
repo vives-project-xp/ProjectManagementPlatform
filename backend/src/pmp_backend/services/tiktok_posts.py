@@ -211,6 +211,7 @@ def publish_due(
             select(TikTokPost)
             .where(TikTokPost.id == post_id, TikTokPost.state == "scheduled")
             .with_for_update(of=TikTokPost, skip_locked=True)
+            .execution_options(populate_existing=True)
         ).first()
         if post is None:
             session.rollback()
