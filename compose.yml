@@ -50,6 +50,8 @@ services:
       INSTAGRAM_API_URL: ${INSTAGRAM_API_URL:-https://graph.instagram.com/v23.0}
       INSTAGRAM_REFRESH_URL: ${INSTAGRAM_REFRESH_URL-https://graph.instagram.com/refresh_access_token}
       PUBLIC_MEDIA_URL: ${PUBLIC_MEDIA_URL:-}
+      # Demo tools (#181): temporary, off unless DEMO_TOOLS=true.
+      DEMO_TOOLS: ${DEMO_TOOLS:-false}
       # TikTok as a Channel (spec #145): the developer app's key and secret and
       # the Login Kit redirect URI. The account's tokens live in the database
       # (Connect TikTok on the Social media screen). Without a key, TikTok is off.

@@ -1199,6 +1199,32 @@ async def scheduled_posts(token: str) -> dict[str, Any]:
     return await _request("GET", "/api/scheduled-posts", token=token)
 
 
+# Demo tools (#181): only while the backend has DEMO_TOOLS=true.
+
+
+async def demo_weekly_updates(token: str) -> list[dict[str, Any]] | None:
+    """Weekly updates that can get their AI Post suggestion now (id, project,
+    closes_at, photos, videos); None when the demo tools are off."""
+    try:
+        return await _request("GET", "/api/demo/weekly-updates", token=token)
+    except ApiError as problem:
+        if problem.status_code == 404:
+            return None
+        raise
+
+
+async def demo_make_suggestion(token: str, update_id: int) -> dict[str, Any]:
+    return await _request(
+        "POST", f"/api/demo/weekly-updates/{update_id}/suggestion", token=token
+    )
+
+
+async def demo_publish_now(token: str, suggestion_id: int) -> None:
+    await _response(
+        "POST", f"/api/demo/post-suggestions/{suggestion_id}/publish-now", token=token
+    )
+
+
 # Clients (spec #132, #134)
 
 

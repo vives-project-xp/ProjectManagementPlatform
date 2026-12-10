@@ -6,7 +6,7 @@ from typing import Any
 
 from nicegui import ui
 
-from pmp_frontend import api
+from pmp_frontend import api, demo_tools
 from pmp_frontend.review_page import SuggestionCard, tiktok_text
 from pmp_frontend.shell import ErrorMessage, confirm, role_page, token
 from pmp_frontend.slideshow_card import SlideshowCard
@@ -227,6 +227,16 @@ def _tiktok_lists(found: dict[str, Any], reload) -> None:
                     )
 
 
+def _demo_tiktok(found: dict[str, Any], watch) -> None:
+    """Publish now for TikTok videos whose Instagram post already went out."""
+    on_instagram = {post["id"] for post in found["scheduled"]}
+    for post in found["tiktok_scheduled"]:
+        if post["id"] not in on_instagram:
+            with ui.row().classes("items-center gap-2"):
+                ui.label(f"TikTok: {post['project']['title']}").classes("text-caption")
+                demo_tools.publish_now_button(post["id"], watch)
+
+
 async def _slideshow_lists(reload) -> None:
     """The Weekly slideshow (#150): to finish (in the TikTok app, or by hand),
     Scheduled, and lately posted."""
@@ -260,6 +270,7 @@ def register() -> None:
         @ui.refreshable
         async def lists() -> None:
             found = await api.scheduled_posts(token())
+            demo = await demo_tools.is_on()
             notice = channel_notice(found["channel"])
             if notice:
                 with (
@@ -284,11 +295,16 @@ def register() -> None:
                 ui.label("No Scheduled posts.")
             for post in found["scheduled"]:
                 SuggestionCard(post, lists.refresh)
+                if demo:
+                    demo_tools.publish_now_button(post["id"], watch)
             if found["published"]:
                 ui.label("Published").classes("text-h6")
                 for post in found["published"]:
                     _published_row(post)
             _tiktok_lists(found, lists.refresh)
+            if demo:
+                _demo_tiktok(found, watch)
             await _slideshow_lists(lists.refresh)
 
+        watch = demo_tools.watcher(lists.refresh)
         await lists()

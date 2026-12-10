@@ -20,6 +20,7 @@ from pmp_backend.api import (
     trello,
     users,
 )
+from pmp_backend.api import demo as demo_api
 from pmp_backend.api import push as push_api
 from pmp_backend.api import vives_login as vives_login_api
 from pmp_backend.database import is_reachable, make_engine
@@ -160,6 +161,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # Publish links only once the VM is reachable from the internet (ADR 0010).
     if settings.public_media_url:
         app.include_router(publish_links.router)
+    # Demo tools (#181), only while DEMO_TOOLS=true.
+    if settings.demo_tools:
+        app.include_router(demo_api.router)
 
     @app.exception_handler(Refused)
     def refused(request: Request, error: Refused) -> JSONResponse:
