@@ -14,10 +14,3 @@ class Role(StrEnum):
 class ProjectStatus(StrEnum):
     ACTIVE = "active"
     ARCHIVED = "archived"
-
-
-class Year(StrEnum):
-    FIRST = "1"
-    SECOND = "2"
-    THIRD = "3"
-    INTERNATIONAL = "International"

@@ -12,7 +12,6 @@ from pmp_frontend import (
     my_projects_page,
     photos,
     planning,
-    programmes_page,
     projects_page,
     review_page,
     scheduled_page,
@@ -345,7 +344,6 @@ def register_pages() -> None:
     projects_page.register()
     members_page.register()
     my_project_page.register()
-    programmes_page.register()
     photos.register()
     top3_page.register()
     planning.register()

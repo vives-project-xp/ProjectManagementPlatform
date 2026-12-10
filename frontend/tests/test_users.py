@@ -21,8 +21,6 @@ async def test_superuser_creates_a_student(user: User):
     user.find(marker="first-name").type("Lisa")
     user.find(marker="last-name").type("Peeters")
     user.find(marker="new-email").type("Lisa.Peeters@student.vives.be")
-    user.find(marker="programme").elements.pop().set_value("Electronics-ICT")
-    user.find(marker="year").elements.pop().set_value("International")
     user.find(marker="create-user").click()
 
     await user.should_see("Lisa Peeters was created.")
@@ -148,7 +146,6 @@ async def test_superuser_imports_students_from_a_csv_file(user: User):
     await user.should_see(marker="import-users", retries=30)
 
     user.find(marker="import-users").click()
-    user.find(marker="import-year").elements.pop().set_value("2")
     upload = user.find(marker="import-file").elements.pop()
     assert isinstance(upload, ui.upload)
     content = (

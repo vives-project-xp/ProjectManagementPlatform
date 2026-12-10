@@ -64,8 +64,8 @@ def ranked_titles(student: dict) -> list:
 
 @pytest.fixture
 def setup(client: TestClient):
-    """Three open Projects, an open round, Lisa (year 2) with a Top 3 and the
-    starting Student (year 1) without one."""
+    """Three open Projects, an open round, Lisa with a Top 3 and the starting
+    Student without one."""
     staff = ready_to_work(client, "superuser")
     ids = []
     for title in ("Drone", "Robot", "Smart Greenhouse"):
@@ -97,8 +97,6 @@ def test_overview_shows_every_active_student_and_their_top3(client: TestClient, 
     ]
     assert lisa["top3"][0]["project_id"] == ids[1]
     assert lisa["submitted_at"] is not None
-    assert lisa["programme"] == "Electronics-ICT"
-    assert lisa["year"] == "2"
     assert lisa["project"] is None
     assert row(body, "Student Account")["top3"] is None
 
@@ -118,23 +116,15 @@ def test_overview_summarises_each_open_project(client: TestClient, setup):
 
 def test_overview_filters(client: TestClient, setup):
     staff, _, _ = setup
-    client.post("/api/programmes", json={"name": "Chemistry"}, headers=staff)
     client.post(
         "/api/users",
-        json=NEW_STUDENT
-        | {
-            "first_name": "Bram",
-            "email": "bram@student.vives.be",
-            "programme": "Chemistry",
-        },
+        json=NEW_STUDENT | {"first_name": "Bram", "email": "bram@student.vives.be"},
         headers=staff,
     )
 
     def names(query: str) -> list[str]:
         return [s["name"] for s in overview(client, staff, query)["students"]]
 
-    assert names("?programme=chemistry") == ["Bram Peeters"]
-    assert names("?year=1") == ["Student Account"]
     assert names("?without_top3=true") == ["Student Account", "Bram Peeters"]
 
 

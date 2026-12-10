@@ -6,8 +6,8 @@ from tests.conftest import add_member, create_project, create_student, ready_to_
 
 @pytest.fixture
 def superuser(client: TestClient) -> dict[str, str]:
-    """A Superuser with three Students: Lisa (year 2, in Drone), Tom (year 2) and
-    the starting Student account (year 1)."""
+    """A Superuser with three Students: Lisa (in Drone), Tom and the starting
+    Student account."""
     superuser = ready_to_work(client, "superuser")
     drone = create_project(client, superuser, "Drone")
     add_member(client, superuser, drone, create_student(client, superuser, "Lisa"))
@@ -26,39 +26,21 @@ def test_all_students_are_listed_with_their_project(
 ):
     students = client.get("/api/students", headers=superuser).json()
 
-    assert [
-        (s["name"], s["programme"], s["year"], (s["project"] or {}).get("title"))
-        for s in students
-    ] == [
-        ("Student Account", "Electronics-ICT", "1", None),
-        ("Lisa Peeters", "Electronics-ICT", "2", "Drone"),
-        ("Tom Peeters", "Electronics-ICT", "2", None),
+    assert [(s["name"], (s["project"] or {}).get("title")) for s in students] == [
+        ("Student Account", None),
+        ("Lisa Peeters", "Drone"),
+        ("Tom Peeters", None),
     ]
+    assert "programme" not in students[0] and "year" not in students[0]
 
 
-@pytest.mark.parametrize(
-    ("query", "expected"),
-    [
-        ("?without_project=true", ["Student Account", "Tom Peeters"]),
-        ("?year=2", ["Lisa Peeters", "Tom Peeters"]),
-        (
-            "?programme=Electronics-ICT",
-            ["Student Account", "Lisa Peeters", "Tom Peeters"],
-        ),
-        ("?programme=Electronics-ICT&year=1", ["Student Account"]),
-        ("?without_project=true&year=2", ["Tom Peeters"]),
-    ],
-)
-def test_students_can_be_filtered(
-    client: TestClient, superuser: dict[str, str], query: str, expected: list[str]
-):
-    assert names(client, superuser, query) == expected
-
-
-def test_unknown_filter_values_are_refused(
+def test_students_without_a_project_can_be_listed(
     client: TestClient, superuser: dict[str, str]
 ):
-    assert client.get("/api/students?year=4", headers=superuser).status_code == 422
+    assert names(client, superuser, "?without_project=true") == [
+        "Student Account",
+        "Tom Peeters",
+    ]
 
 
 def test_teachers_can_read_the_students_list(client: TestClient):

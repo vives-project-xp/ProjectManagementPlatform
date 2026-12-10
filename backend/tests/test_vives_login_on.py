@@ -74,10 +74,7 @@ def test_only_platform_fields_change_once_on(client: TestClient):
     student = create_student(client, staff, "Anna")
     switch_on(client)
     current = client.get(f"/api/users/{student}", headers=staff).json()
-    body = {
-        key: current[key]
-        for key in ("first_name", "last_name", "email", "programme", "year")
-    }
+    body = {key: current[key] for key in ("first_name", "last_name", "email")}
 
     same = client.put(f"/api/users/{student}", json=body, headers=staff)
     renamed = client.put(

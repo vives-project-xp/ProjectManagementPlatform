@@ -8,11 +8,9 @@ from pmp_frontend import api
 from pmp_frontend.projects_page import add_member_moving_if_confirmed
 from pmp_frontend.shell import ErrorMessage, confirm, role_page, token
 from pmp_frontend.times import moment_from, shown
-from pmp_frontend.users_page import YEARS
 
 STAFF = {"superuser", "teacher"}
 RANKS = ["1st choice", "2nd choice", "3rd choice"]
-ALL = ""
 
 SUMMARY_COLUMNS = [
     {"name": "title", "label": "Project", "field": "title", "align": "left"},
@@ -35,9 +33,6 @@ def _student_card(
 ) -> None:
     with ui.card().classes("w-full").mark(f"student-{student['id']}"):
         ui.label(student["name"]).classes("text-subtitle1")
-        ui.label(f"{student['programme']}, year {student['year']}").classes(
-            "text-caption"
-        )
         project = student["project"]
         ui.label(f"Project: {project['title']}" if project else "No Project yet")
         current = (project or {}).get("id")
@@ -125,12 +120,7 @@ def register() -> None:
             await refresh_overview()
 
         async def refresh_overview() -> None:
-            found = await api.top3_overview(
-                token(),
-                programme=programme.value or None,
-                year=year.value or None,
-                without_top3=without_top3.value,
-            )
+            found = await api.top3_overview(token(), without_top3=without_top3.value)
             projects = await api.list_projects(token(), status="active")
             students.clear()
             with students:
@@ -212,25 +202,10 @@ def register() -> None:
                     .mark("new-round")
                 )
 
-        programmes = await api.programmes(token())
         ui.label("Students").classes("text-h6")
         with ui.row().classes("items-center gap-4"):
             without_top3 = ui.checkbox("Hasn't chosen yet", on_change=refresh_overview)
             without_top3.mark("without-top3")
-            programme = ui.select(
-                {ALL: "All"} | {name: name for name in programmes},
-                value=ALL,
-                label="Programme",
-                on_change=refresh_overview,
-            ).classes("w-48")
-            programme.mark("programme-filter")
-            year = ui.select(
-                {ALL: "All"} | {name: name for name in YEARS},
-                value=ALL,
-                label="Year",
-                on_change=refresh_overview,
-            ).classes("w-40")
-            year.mark("year-filter")
         overview_error = ErrorMessage()
         students = ui.column().classes("w-full").mark("top3-students")
         ui.label("Per Project").classes("text-h6")

@@ -5,7 +5,6 @@ from pydantic import AwareDatetime, BaseModel
 
 from pmp_backend.api.deps import SessionDep, StudentDep, TeacherOrSuperuserDep
 from pmp_backend.api.schemas import ProjectRefOut
-from pmp_backend.domain import Year
 from pmp_backend.models import Project
 from pmp_backend.services import top3
 from pmp_backend.services.top3 import RoundState
@@ -134,8 +133,6 @@ def submit_top3(body: Top3In, session: SessionDep, student: StudentDep) -> MyTop
 class StudentTop3Out(BaseModel):
     id: int
     name: str
-    programme: str | None
-    year: str | None
     project: ProjectRefOut | None
     top3: list[ChoiceOut] | None
     submitted_at: datetime | None
@@ -158,20 +155,14 @@ class OverviewOut(BaseModel):
 def overview(
     session: SessionDep,
     user: TeacherOrSuperuserDep,
-    programme: str | None = None,
-    year: Year | None = None,
     without_top3: bool = False,
 ) -> OverviewOut:
-    rows = top3.overview(
-        session, programme=programme, year=year, without_top3=without_top3
-    )
+    rows = top3.overview(session, without_top3=without_top3)
     return OverviewOut(
         students=[
             StudentTop3Out(
                 id=row.student.id,
                 name=row.student.full_name,
-                programme=row.student.programme,
-                year=row.student.year,
                 project=ProjectRefOut(
                     id=row.student.project.id, title=row.student.project.title
                 )

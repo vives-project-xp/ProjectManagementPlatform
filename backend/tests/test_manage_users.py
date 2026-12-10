@@ -16,8 +16,6 @@ NEW_STUDENT = {
     "first_name": "Lisa",
     "last_name": "Peeters",
     "email": "lisa.peeters@student.vives.be",
-    "programme": "Electronics-ICT",
-    "year": "1",
 }
 
 
@@ -37,8 +35,6 @@ def edit_body(**changes) -> dict:
         "first_name": "Lisa",
         "last_name": "Peeters-Janssens",
         "email": "lisa.pj@student.vives.be",
-        "programme": "Electronics-ICT",
-        "year": "2",
     } | changes
 
 
@@ -55,7 +51,6 @@ def test_superuser_edits_a_student(client: TestClient):
     edited = client.get(f"/api/users/{student}", headers=headers).json()
     assert edited["last_name"] == "Peeters-Janssens"
     assert edited["email"] == "lisa.pj@student.vives.be"
-    assert edited["year"] == "2"
     assert edited["role"] == "student"
 
 
@@ -98,24 +93,6 @@ def test_keeping_the_own_email_is_fine(client: TestClient):
     )
 
     assert response.status_code == 200
-
-
-def test_edited_student_keeps_programme_and_year_rules(client: TestClient):
-    headers = ready_to_work(client, "superuser")
-    student = create_student(client, headers)
-    teacher = user_id(client, headers, "teacher@pmp.local")
-
-    no_year = client.put(
-        f"/api/users/{student}", json=edit_body(year=None), headers=headers
-    )
-    teacher_with_year = client.put(
-        f"/api/users/{teacher}",
-        json=edit_body(email="teacher@pmp.local"),
-        headers=headers,
-    )
-
-    assert no_year.status_code == 422
-    assert teacher_with_year.status_code == 422
 
 
 def test_unknown_user_is_not_found(client: TestClient):
@@ -379,8 +356,6 @@ def test_edited_starting_account_is_not_created_again(settings: Settings):
                 first_name="Ann",
                 last_name="Janssens",
                 email="ann.janssens@vives.be",
-                programme=None,
-                year=None,
             ),
             headers=headers,
         )

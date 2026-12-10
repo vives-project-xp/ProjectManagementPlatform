@@ -12,7 +12,6 @@ from pmp_frontend import api
 from pmp_frontend.shell import ErrorMessage, token
 
 ROLES = {"teacher": "Teacher", "student": "Student", "client": "Client"}
-YEARS = ["1", "2", "3", "International"]
 
 
 def show_temporary_password(name: str, password: str) -> None:
@@ -76,22 +75,16 @@ def _show_result(result: dict[str, Any]) -> None:
     dialog.open()
 
 
-def import_button(programmes: list[str], after: Callable[[], Awaitable[None]]) -> None:
+def import_button(after: Callable[[], Awaitable[None]]) -> None:
     """The "Import CSV" button and its dialog; `after` reloads the Users table."""
 
     async def upload(event: events.UploadEventArguments) -> None:
-        if role.value == "student" and (not programme.value or not year.value):
-            error.show("Choose the Programme and Year of these Students first.")
-            uploader.reset()
-            return
         try:
             result = await api.import_users(
                 token(),
                 event.file.name,
                 await event.file.read(),
                 role=role.value,
-                programme=programme.value if role.value == "student" else None,
-                year=year.value if role.value == "student" else None,
                 organisation=(organisation.value if role.value == "client" else None),
             )
         except api.ApiError as problem:
@@ -109,18 +102,6 @@ def import_button(programmes: list[str], after: Callable[[], Awaitable[None]]) -
             "Everyone gets their own generated Temporary password."
         ).classes("text-caption")
         role = ui.toggle(ROLES, value="student").mark("import-role")
-        with ui.column().classes("w-full") as student_fields:
-            programme = (
-                ui.select(
-                    programmes,
-                    label="Programme",
-                    value=programmes[0] if len(programmes) == 1 else None,
-                )
-                .classes("w-full")
-                .mark("import-programme")
-            )
-            year = ui.select(YEARS, label="Year").classes("w-full").mark("import-year")
-        student_fields.bind_visibility_from(role, "value", value="student")
         # One Organisation for the whole file, e.g. a company's contacts.
         organisation = (
             ui.input("Organisation (optional)")

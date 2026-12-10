@@ -120,7 +120,6 @@ def seed() -> dict:
     """Users, Projects with Members and photos, deadlines, meetings and the
     Upload deadline. Returns what record.py needs."""
     superuser = first_login(*stack.STARTING["superuser"])
-    programme = superuser.call("GET", "/api/programmes")[0]["name"]
 
     # The starting Teacher and Student get a fictional name.
     users = superuser.call("GET", "/api/users")
@@ -129,23 +128,22 @@ def seed() -> dict:
     first_login(*stack.STARTING["teacher"])
     first_login(*stack.STARTING["student"])
     superuser.call("PUT", f"/api/users/{starting_teacher['id']}", json=TEACHER)
-    first, last, year = STUDENTS[0]
+    first, last, _year = STUDENTS[0]
     superuser.call(
         "PUT",
         f"/api/users/{starting_student['id']}",
         json={
             "first_name": first, "last_name": last, "email": email_of(first, last),
-            "programme": programme, "year": year,
         },
     )  # fmt: skip
     student_ids = [starting_student["id"]]
-    for first, last, year in STUDENTS[1:]:
+    for first, last, _year in STUDENTS[1:]:
         created = superuser.call(
             "POST",
             "/api/users",
             json={
                 "role": "student", "first_name": first, "last_name": last,
-                "email": email_of(first, last), "programme": programme, "year": year,
+                "email": email_of(first, last),
             },
         )  # fmt: skip
         first_login(created["email"], created["temporary_password"])

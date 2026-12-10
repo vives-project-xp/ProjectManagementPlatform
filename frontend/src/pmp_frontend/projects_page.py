@@ -314,7 +314,7 @@ def register() -> None:
                             with ui.card().classes("w-full"):
                                 ui.label("Made by").classes("text-h6")
                                 for maker in project["makers"]:
-                                    ui.label(_maker_label(maker))
+                                    ui.label(maker["name"])
                     with ui.column().classes(COLUMN).mark("project-right"):
                         photo_card(project, editable=not archived)
                         await repository_card(project, editable=not archived)
@@ -429,14 +429,9 @@ def _read_only_details(project: dict[str, Any]) -> None:
     ui.label(f"Team size: {project['team_size_min']}–{project['team_size_max']}")
 
 
-def _maker_label(person: dict[str, Any]) -> str:
-    """Name, Programme and Year: how a Maker is listed under "Made by"."""
-    return f"{person['name']} — {person['programme']}, year {person['year']}"
-
-
 def _member_label(member: dict[str, Any]) -> str:
     suffix = " (deactivated)" if not member["is_active"] else ""
-    return f"{_maker_label(member)}{suffix}"
+    return f"{member['name']}{suffix}"
 
 
 RANK_NAMES = {1: "1st", 2: "2nd", 3: "3rd"}

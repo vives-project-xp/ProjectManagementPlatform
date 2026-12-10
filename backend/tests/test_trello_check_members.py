@@ -110,8 +110,6 @@ def test_a_changed_email_swaps_the_member(
             "first_name": "Lisa",
             "last_name": "Peeters",
             "email": "lisa.peeters@student.vives.be",
-            "programme": "Electronics-ICT",
-            "year": "2",
         },
         headers=staff,
     )

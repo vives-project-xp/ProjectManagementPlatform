@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, StringConstraints
 from pmp_backend.api.deps import GitHubDep, SessionDep, SuperuserDep
 from pmp_backend.api.github import GitHubUsernameIn
 from pmp_backend.api.schemas import UserOut
-from pmp_backend.domain import Role, Year
+from pmp_backend.domain import Role
 from pmp_backend.services import users, vives_login
 
 router = APIRouter(prefix="/api/users", tags=["users"])
@@ -32,8 +32,6 @@ class UserCreateIn(BaseModel):
     last_name: Name
     email: Email
     # No password: the platform generates the Temporary password (#56).
-    programme: Name | None = None
-    year: Year | None = None
     organisation: Organisation | None = None
 
 
@@ -44,8 +42,6 @@ class UserEditIn(BaseModel):
     first_name: Name
     last_name: Name
     email: Email
-    programme: Name | None = None
-    year: Year | None = None
     organisation: Organisation | None = None
 
 
@@ -112,8 +108,6 @@ def create_user(
         first_name=body.first_name,
         last_name=body.last_name,
         email=body.email,
-        programme=body.programme,
-        year=body.year,
         organisation=body.organisation,
     )
     return UserCreatedOut(
@@ -127,12 +121,10 @@ def import_users(
     role: Annotated[Literal["teacher", "student", "client"], Form()],
     session: SessionDep,
     superuser: SuperuserDep,
-    programme: Annotated[str | None, Form()] = None,
-    year: Annotated[Year | None, Form()] = None,
     organisation: Annotated[str | None, Form()] = None,
 ) -> ImportOut:
-    """One User per `Firstname,Lastname,email` line, Role, Programme, Year and
-    a Client's Organisation the same for the whole file (#56, #133)."""
+    """One User per `Firstname,Lastname,email` line, Role and a Client's
+    Organisation the same for the whole file (#56, #133)."""
     _not_with_vives_login(session)
     content = file.file.read(MAX_IMPORT_BYTES + 1)
     if len(content) > MAX_IMPORT_BYTES:
@@ -141,8 +133,6 @@ def import_users(
         session,
         content,
         role=Role(role),
-        programme=programme,
-        year=year,
         organisation=organisation,
     )
     return ImportOut(
@@ -173,22 +163,19 @@ def update_user(
     user_id: int, body: UserEditIn, session: SessionDep, superuser: SuperuserDep
 ) -> UserOut:
     if vives_login.is_on(session):
-        # Name, email, Programme and Year come from VIVES login (#163).
+        # Name and email come from VIVES login (#163).
         current = users.get_user(session, user_id)
         sent = {
             "first_name": body.first_name,
             "last_name": body.last_name,
             "email": body.email.lower(),
-            "programme": body.programme,
-            "year": body.year,
         }
         if any(
             (getattr(current, key) or None) != (value or None)
             for key, value in sent.items()
         ):
             raise users.UserConflictError(
-                "Name, email, Programme and Year come from VIVES login: change "
-                "them in Authentik."
+                "Name and email come from VIVES login: change them in Authentik."
             )
     user = users.update_user(session, user_id, **body.model_dump())
     return UserOut.model_validate(user)

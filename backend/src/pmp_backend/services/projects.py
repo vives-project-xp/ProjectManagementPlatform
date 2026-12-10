@@ -153,14 +153,7 @@ def archive_project(session: Session, project_id: int) -> Project:
     known = {maker["student_id"] for maker in makers}
     for member in members:
         if member.id not in known:
-            makers.append(
-                {
-                    "student_id": member.id,
-                    "name": member.full_name,
-                    "programme": member.programme,
-                    "year": member.year,
-                }
-            )
+            makers.append({"student_id": member.id, "name": member.full_name})
     # A new list (not an in-place change), so SQLAlchemy saves the JSONB column.
     project.makers = makers
     for member in members:

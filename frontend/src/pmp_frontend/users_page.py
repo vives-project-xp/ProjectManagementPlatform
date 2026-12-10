@@ -20,7 +20,6 @@ from pmp_frontend.shell import (
 from pmp_frontend.theme import BREAK_ANYWHERE
 from pmp_frontend.user_import import (
     ROLES,
-    YEARS,
     import_button,
     show_temporary_password,
 )
@@ -28,8 +27,6 @@ from pmp_frontend.user_import import (
 ROLE_FILTER = {"": "All", "superuser": "Superuser"} | ROLES
 # Status filter label -> the backend's `active` value.
 STATUS_FILTER: dict[str, bool | None] = {"": None, "Active": True, "Deactivated": False}
-# Fixed list (ADR 0004); Programmes come from the backend because they will
-# become manageable later.
 
 COLUMNS = [
     {
@@ -60,8 +57,6 @@ COLUMNS = [
         "sortable": True,
         "align": "left",
     },
-    {"name": "programme", "label": "Programme", "field": "programme", "align": "left"},
-    {"name": "year", "label": "Year", "field": "year", "align": "left"},
     {
         "name": "organisation",
         "label": "Organisation",
@@ -79,8 +74,6 @@ def _row(user: dict[str, Any]) -> dict[str, Any]:
         "email": user["email"],
         "github": user["github_username"] or "",
         "role": user["role"].capitalize(),
-        "programme": user["programme"] or "",
-        "year": user["year"] or "",
         "organisation": user["organisation"] or "",
         "status": "Active" if user["is_active"] else "Deactivated",
     }
@@ -89,7 +82,6 @@ def _row(user: dict[str, Any]) -> dict[str, Any]:
 def register() -> None:
     @role_page("/users", "Users", {"superuser"})
     async def users_page(user: api.CurrentUser) -> None:
-        programmes = await api.programmes(token())
         vives = await api.vives_start()
         # People are added in VIVES login (Authentik) once it is on (#163).
         vives_on = bool(vives and vives.get("configured"))
@@ -109,8 +101,6 @@ def register() -> None:
                 "last_name": last_name.value,
                 "email": email.value,
             }
-            if role.value == "student":
-                new_user |= {"programme": programme.value, "year": year.value}
             if role.value == "client":
                 new_user["organisation"] = organisation.value or None
             try:
@@ -127,8 +117,6 @@ def register() -> None:
         def open_dialog() -> None:
             for field in (first_name, last_name, email, organisation):
                 field.value = ""
-            programme.value = programmes[0] if len(programmes) == 1 else None
-            year.value = None
             error_message.hide()
             dialog.open()
 
@@ -138,14 +126,6 @@ def register() -> None:
             first_name = ui.input("First name").classes("w-full").mark("first-name")
             last_name = ui.input("Last name").classes("w-full").mark("last-name")
             email = ui.input("Email").classes("w-full").mark("new-email")
-            with ui.column().classes("w-full") as student_fields:
-                programme = (
-                    ui.select(programmes, label="Programme")
-                    .classes("w-full")
-                    .mark("programme")
-                )
-                year = ui.select(YEARS, label="Year").classes("w-full").mark("year")
-            student_fields.bind_visibility_from(role, "value", value="student")
             organisation = (
                 ui.input("Organisation (optional)")
                 .classes("w-full")
@@ -169,7 +149,7 @@ def register() -> None:
                     "after their first login."
                 ).classes("text-caption").mark("users-from-vives-login")
             else:
-                import_button(programmes, refresh)
+                import_button(refresh)
                 ui.button("New user", on_click=open_dialog).mark("new-user")
         with ui.row().classes("items-center gap-4"):
             role_filter = ui.select(
@@ -204,10 +184,8 @@ def register() -> None:
             except api.ApiError as error:
                 ui.label(error.message)
                 return None
-            programmes = await api.programmes(token())
             vives = await api.vives_start()
             vives_on = bool(vives and vives.get("configured"))
-            is_student = shown["role"] == "student"
             is_client = shown["role"] == "client"
 
             async def save() -> None:
@@ -215,8 +193,6 @@ def register() -> None:
                     "first_name": first_name.value,
                     "last_name": last_name.value,
                     "email": email.value,
-                    "programme": programme.value if is_student else None,
-                    "year": year.value if is_student else None,
                     "organisation": (organisation.value or None) if is_client else None,
                 }
                 try:
@@ -297,14 +273,6 @@ def register() -> None:
                 last_name.classes("w-full").mark("last-name")
                 email = ui.input("Email", value=shown["email"])
                 email.classes("w-full").mark("edit-email")
-                programme = ui.select(
-                    programmes, label="Programme", value=shown["programme"]
-                ).classes("w-full")
-                year = ui.select(YEARS, label="Year", value=shown["year"]).classes(
-                    "w-full"
-                )
-                programme.set_visibility(is_student)
-                year.set_visibility(is_student)
                 organisation = ui.input(
                     "Organisation (optional)", value=shown["organisation"] or ""
                 ).classes("w-full")
@@ -312,14 +280,14 @@ def register() -> None:
                 organisation.set_visibility(is_client)
                 if vives_on:
                     # These come from VIVES login (#163).
-                    for field in (first_name, last_name, email, programme, year):
+                    for field in (first_name, last_name, email):
                         field.disable()
-                    ui.label(
-                        "Name, email, Programme and Year come from VIVES login."
-                    ).classes("text-caption")
+                    ui.label("Name and email come from VIVES login.").classes(
+                        "text-caption"
+                    )
                 error_message = ErrorMessage()
                 save_button = SaveButton(
-                    [first_name, last_name, email, programme, year, organisation], save
+                    [first_name, last_name, email, organisation], save
                 )
                 save_button.button.mark("save-user")
 

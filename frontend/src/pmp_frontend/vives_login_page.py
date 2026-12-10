@@ -48,8 +48,6 @@ def _report(report: dict[str, Any]) -> None:
             ("Email", report["email"]),
             ("Name", report["name"]),
             ("Groups", ", ".join(report["groups"]) or "(none)"),
-            ("Programme", report["programme"]),
-            ("Year", report["year"]),
         ):
             ui.label(f"{label}: {value or '–'}")
         if report["role"]:
@@ -70,8 +68,6 @@ def _setup(found: dict[str, Any], reload) -> None:
     async def save() -> bool:
         body = {
             "groups": {role: groups[role].value or "" for role, _ in ROLES},
-            "programme_claim": programme.value or "",
-            "year_claim": year.value or "",
         }
         if not env:
             body |= {
@@ -183,14 +179,6 @@ def _setup(found: dict[str, Any], reload) -> None:
                 groups[role] = ui.input(label, value=found["groups"][role]).mark(
                     f"vives-login-group-{role}"
                 )
-        ui.label("Students' attributes in the token").classes("font-medium")
-        with ui.row():
-            programme = ui.input("Programme", value=found["programme_claim"]).mark(
-                "vives-login-programme-claim"
-            )
-            year = ui.input("Year", value=found["year_claim"]).mark(
-                "vives-login-year-claim"
-            )
         error = ErrorMessage()
         with ui.row().classes("items-center gap-2"):
             ui.button("Save", on_click=save_clicked).mark("save-vives-login")

@@ -11,7 +11,6 @@ from pmp_backend.api import (
     chat,
     github,
     planning,
-    programmes,
     projects,
     publish_links,
     social,
@@ -147,7 +146,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(auth.router)
     app.include_router(vives_login_api.router)
     app.include_router(users.router)
-    app.include_router(programmes.router)
     app.include_router(projects.router)
     app.include_router(students.router)
     app.include_router(top3.router)

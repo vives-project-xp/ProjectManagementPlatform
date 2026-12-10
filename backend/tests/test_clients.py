@@ -45,7 +45,6 @@ def test_the_superuser_creates_a_client_with_an_organisation(client: TestClient)
 
     assert (created["role"], created["organisation"]) == ("client", "Barco")
     assert created["temporary_password"]
-    assert (created["programme"], created["year"]) == (None, None)
     listed = client.get("/api/users?role=client", headers=staff).json()
     assert [user["email"] for user in listed] == ["jan@barco.example"]
 
@@ -65,17 +64,10 @@ def test_the_organisation_is_optional_and_only_for_clients(client: TestClient):
         },
         headers=staff,
     )
-    student_fields = client.post(
-        "/api/users",
-        json=JAN
-        | {"email": "p@x.example", "programme": "Electronics-ICT", "year": "2"},
-        headers=staff,
-    )
 
     assert without["organisation"] is None
     assert teacher.status_code == 422
     assert "Only Clients have an Organisation" in teacher.text
-    assert student_fields.status_code == 422
 
 
 def test_the_superuser_edits_a_clients_organisation(client: TestClient):

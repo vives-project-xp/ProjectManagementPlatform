@@ -95,8 +95,6 @@ class MakerOut(BaseModel):
     """A Member at archive time, kept on the Project forever ("Made by")."""
 
     name: str
-    programme: str | None
-    year: str | None
 
 
 class Top3RankOut(BaseModel):

@@ -3,8 +3,7 @@ Authorization Code flow and PKCE. The frontend only redirects the browser; the
 backend exchanges the code, checks the ID token (signature from Authentik's
 keys, issuer, audience, nonce, expiry) and turns its claims into a User:
 created at the first login, then linked by Authentik's `sub`. The Role comes
-from exactly one Role group, a Student's Programme and Year from attributes;
-name and email follow Authentik at every login."""
+from exactly one Role group; name and email follow Authentik at every login."""
 
 import hashlib
 import logging
@@ -18,9 +17,9 @@ import jwt
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from pmp_backend.domain import Role, Year
+from pmp_backend.domain import Role
 from pmp_backend.errors import Forbidden, Unavailable
-from pmp_backend.models import Programme, User, VivesLoginSettings
+from pmp_backend.models import User, VivesLoginSettings
 from pmp_backend.security import hash_password
 from pmp_backend.services.users import why_linked
 from pmp_backend.settings import Settings
@@ -55,8 +54,6 @@ class Config:
     client_secret: str
     # Role -> the Authentik group that gives it.
     groups: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_GROUPS))
-    programme_claim: str = "programme"
-    year_claim: str = "year"
 
 
 def from_environment(settings: Settings) -> bool:
@@ -75,34 +72,28 @@ def _row(session: Session) -> VivesLoginSettings | None:
     return session.get(VivesLoginSettings, 1)
 
 
-def _names_of(row: VivesLoginSettings | None) -> tuple[dict[str, str], str, str]:
+def _groups_of(row: VivesLoginSettings | None) -> dict[str, str]:
     if row is None:
-        return dict(DEFAULT_GROUPS), "programme", "year"
-    return (
-        {
-            Role.SUPERUSER.value: row.group_superuser,
-            Role.TEACHER.value: row.group_teacher,
-            Role.STUDENT.value: row.group_student,
-            Role.CLIENT.value: row.group_client,
-        },
-        row.programme_claim,
-        row.year_claim,
-    )
+        return dict(DEFAULT_GROUPS)
+    return {
+        Role.SUPERUSER.value: row.group_superuser,
+        Role.TEACHER.value: row.group_teacher,
+        Role.STUDENT.value: row.group_student,
+        Role.CLIENT.value: row.group_client,
+    }
 
 
 def config_from(settings: Settings, session: Session | None = None) -> Config | None:
     """The connection, from AUTHENTIK_* in the environment or else the
     Superuser's VIVES login screen; None while it isn't set up."""
     row = _row(session) if session is not None else None
-    groups, programme, year = _names_of(row)
+    groups = _groups_of(row)
     if from_environment(settings):
         return Config(
             issuer=settings.authentik_issuer_url,
             client_id=settings.authentik_client_id,
             client_secret=settings.authentik_client_secret.get_secret_value(),
             groups=groups,
-            programme_claim=programme,
-            year_claim=year,
         )
     if row is None or not (row.issuer_url and row.client_id and row.client_secret):
         return None
@@ -111,8 +102,6 @@ def config_from(settings: Settings, session: Session | None = None) -> Config | 
         client_id=row.client_id,
         client_secret=row.client_secret,
         groups=groups,
-        programme_claim=programme,
-        year_claim=year,
     )
 
 
@@ -135,7 +124,6 @@ def fingerprint(config: Config) -> str:
     """Changes whenever anything a Setup test depends on changes."""
     parts = [config.issuer, config.client_id, config.client_secret]
     parts += [config.groups[role] for role in sorted(config.groups)]
-    parts += [config.programme_claim, config.year_claim]
     return hashlib.sha256("\x1f".join(parts).encode()).hexdigest()
 
 
@@ -297,8 +285,6 @@ class Identity:
     last_name: str
     role: str
     groups: list[str]
-    programme: str | None
-    year: str | None
     # Authentik says the address was checked (authentik >= 2025.10 says
     # false by default). Only a checked address may link an existing account.
     email_verified: bool = True
@@ -335,16 +321,6 @@ def identity(config: Config, claims: dict) -> Identity:
             f"You are in more than one platform group in VIVES login ({clash}). {ASK}"
         )
     role = roles[0]
-    programme = year = None
-    if role == Role.STUDENT.value:
-        programme = str(claims.get(config.programme_claim) or "").strip()
-        year = str(claims.get(config.year_claim) or "").strip()
-        years = {member.value.lower(): member.value for member in Year}
-        if not programme or year.lower() not in years:
-            raise VivesLoginError(
-                f"Your programme or year is missing in VIVES login. {ASK}"
-            )
-        year = years[year.lower()]
     first, last = _names(claims)
     return Identity(
         sub=str(claims["sub"]),
@@ -353,22 +329,8 @@ def identity(config: Config, claims: dict) -> Identity:
         last_name=last,
         role=role,
         groups=groups,
-        programme=programme[:100] if programme else None,
-        year=year,
         email_verified=claims.get("email_verified") is not False,
     )
-
-
-def _programme(session: Session, name: str) -> str:
-    """The Programme as the list spells it; added when it isn't there yet."""
-    found = session.scalar(
-        select(Programme).where(func.lower(Programme.name) == name.lower())
-    )
-    if found is not None:
-        return found.name
-    session.add(Programme(name=name))
-    session.flush()
-    return name
 
 
 def user_for(session: Session, found: Identity) -> User:
@@ -399,8 +361,6 @@ def user_for(session: Session, found: Identity) -> User:
             # Nobody can log in with it: VIVES login has no password.
             password_hash=hash_password(secrets.token_urlsafe(32)),
             role=found.role,
-            programme=_programme(session, found.programme) if found.programme else None,
-            year=found.year,
             authentik_sub=found.sub,
             must_change_password=False,
         )
@@ -424,11 +384,6 @@ def user_for(session: Session, found: Identity) -> User:
         user.role = found.role
         if found.role != Role.CLIENT.value:
             user.organisation = None
-        if found.role != Role.STUDENT.value:
-            user.programme = user.year = None
-    if found.role == Role.STUDENT.value:
-        user.programme = _programme(session, found.programme)
-        user.year = found.year
     user.authentik_sub = found.sub
     user.first_name, user.last_name = found.first_name, found.last_name
     if user.email != found.email:
@@ -485,8 +440,6 @@ class Screen:
     client_id: str | None
     secret_set: bool
     groups: dict[str, str]
-    programme_claim: str
-    year_claim: str
     tested_at: object
     tested_role: str | None
     # The last Setup test was done with the settings as they are now.
@@ -497,7 +450,7 @@ class Screen:
 
 def screen(session: Session, settings: Settings) -> Screen:
     row = _row(session)
-    groups, programme, year = _names_of(row)
+    groups = _groups_of(row)
     config = config_from(settings, session)
     env = from_environment(settings)
     current = (
@@ -517,8 +470,6 @@ def screen(session: Session, settings: Settings) -> Screen:
         else (row.client_id if row else None),
         secret_set=env or bool(row and row.client_secret),
         groups=groups,
-        programme_claim=programme,
-        year_claim=year,
         tested_at=row.tested_at if row else None,
         tested_role=row.tested_role if row else None,
         test_is_current=current,
@@ -539,8 +490,6 @@ def save(
     client_id: str | None,
     client_secret: str | None,
     groups: dict[str, str],
-    programme_claim: str,
-    year_claim: str,
 ) -> None:
     """Save the screen; an empty secret keeps the stored one. Refused once
     VIVES login is on."""
@@ -552,8 +501,6 @@ def save(
         raise SetupError("Give a group name for every Role.")
     if len(set(names)) != len(names):
         raise SetupError("Every Role needs its own group.")
-    if not programme_claim.strip() or not year_claim.strip():
-        raise SetupError("Give the names of the programme and year attributes.")
     issuer = (issuer_url or "").strip()
     if issuer and not issuer.startswith("https://"):
         raise SetupError("The Issuer URL starts with https://.")
@@ -567,8 +514,6 @@ def save(
             row.client_secret = client_secret.strip()
     for role, field_name in GROUP_FIELDS.items():
         setattr(row, field_name, groups[role].strip())
-    row.programme_claim = programme_claim.strip()
-    row.year_claim = year_claim.strip()
     session.commit()
 
 
@@ -605,8 +550,6 @@ class TestReport:
     email: str | None
     name: str | None
     groups: list[str]
-    programme: str | None
-    year: str | None
     role: str | None
     refusal: str | None
 
@@ -640,8 +583,8 @@ def setup_test(
         role, refusal = None, str(error)
     row = locked_row(session)
     if row is None:
-        groups_now, programme, year = _names_of(None)
-        row = VivesLoginSettings(id=1, programme_claim=programme, year_claim=year)
+        groups_now = _groups_of(None)
+        row = VivesLoginSettings(id=1)
         for name, field_name in GROUP_FIELDS.items():
             setattr(row, field_name, groups_now[name])
         session.add(row)
@@ -658,8 +601,6 @@ def setup_test(
         )
         or None,
         groups=groups,
-        programme=str(claims.get(config.programme_claim) or "") or None,
-        year=str(claims.get(config.year_claim) or "") or None,
         role=role,
         refusal=refusal,
     )

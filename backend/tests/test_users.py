@@ -14,8 +14,6 @@ NEW_STUDENT = {
     "first_name": "Lisa",
     "last_name": "Peeters",
     "email": "lisa.peeters@student.vives.be",
-    "programme": "Electronics-ICT",
-    "year": "International",
 }
 
 
@@ -28,9 +26,8 @@ def test_superuser_lists_all_users(client: TestClient):
     users = response.json()
     assert sorted(user["role"] for user in users) == ["student", "superuser", "teacher"]
     student = next(user for user in users if user["role"] == "student")
-    assert student["programme"] == "Electronics-ICT"
-    assert student["year"] == "1"
     assert student["is_active"] is True
+    assert "programme" not in student and "year" not in student
 
 
 def test_superuser_creates_a_teacher_who_must_change_their_password(
@@ -44,8 +41,6 @@ def test_superuser_creates_a_teacher_who_must_change_their_password(
     created = response.json()
     assert created["email"] == "ann.janssens@vives.be"
     assert created["role"] == "teacher"
-    assert created["programme"] is None
-    assert created["year"] is None
     login = client.post(
         "/api/auth/login",
         json={
@@ -59,40 +54,13 @@ def test_superuser_creates_a_teacher_who_must_change_their_password(
     assert "ann.janssens@vives.be" in [user["email"] for user in listed]
 
 
-def test_superuser_creates_a_student_with_programme_and_year(client: TestClient):
+def test_superuser_creates_a_student_with_only_a_name_and_email(client: TestClient):
     headers = ready_to_work(client, "superuser")
 
     response = client.post("/api/users", json=NEW_STUDENT, headers=headers)
 
     assert response.status_code == 201, response.text
-    assert response.json()["programme"] == "Electronics-ICT"
-    assert response.json()["year"] == "International"
-
-
-@pytest.mark.parametrize(
-    "changes",
-    [
-        {"programme": None},
-        {"year": None},
-        {"programme": "Chemistry"},
-        {"year": "4"},
-    ],
-)
-def test_student_needs_a_valid_programme_and_year(client: TestClient, changes: dict):
-    headers = ready_to_work(client, "superuser")
-
-    response = client.post("/api/users", json=NEW_STUDENT | changes, headers=headers)
-
-    assert response.status_code == 422
-
-
-def test_teacher_has_no_programme_or_year(client: TestClient):
-    headers = ready_to_work(client, "superuser")
-    teacher = NEW_TEACHER | {"programme": "Electronics-ICT", "year": "1"}
-
-    response = client.post("/api/users", json=teacher, headers=headers)
-
-    assert response.status_code == 422
+    assert response.json()["role"] == "student"
 
 
 @pytest.mark.parametrize(
@@ -141,10 +109,7 @@ def test_users_api_needs_a_login(client: TestClient):
     assert client.get("/api/users", headers=auth("not-a-token")).status_code == 401
 
 
-def test_programmes_come_from_the_backend(client: TestClient):
+def test_there_is_no_programmes_list_any_more(client: TestClient):
     headers = ready_to_work(client, "superuser")
 
-    response = client.get("/api/programmes", headers=headers)
-
-    assert response.status_code == 200
-    assert [p["name"] for p in response.json()] == ["Electronics-ICT"]
+    assert client.get("/api/programmes", headers=headers).status_code == 404

@@ -9,8 +9,7 @@ from pathlib import Path
 
 from sqlalchemy.orm import Session
 
-from pmp_backend.domain import Role, Year
-from pmp_backend.services.programmes import first_programme_name
+from pmp_backend.domain import Role
 from pmp_backend.services.users import any_users, find_by_email, new_user
 
 log = logging.getLogger(__name__)
@@ -42,15 +41,12 @@ def seed_starting_accounts(session: Session, logins_file: Path | None) -> None:
         if role in seeded_roles or find_by_email(session, email) is not None:
             continue
         seeded_roles.add(role)
-        is_student = role is Role.STUDENT
         user = new_user(
             role=role,
             first_name=role.value.capitalize(),
             last_name="Account",
             email=email,
             temporary_password=password,
-            programme=first_programme_name(session) if is_student else None,
-            year=Year.FIRST if is_student else None,
         )
         session.add(user)
         log.info("Created starting account %s (%s).", user.email, role.value)

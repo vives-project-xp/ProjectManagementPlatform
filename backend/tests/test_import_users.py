@@ -23,14 +23,8 @@ def import_csv(
     headers,
     content: str | bytes,
     role: str = "student",
-    programme: str | None = "Electronics-ICT",
-    year: str | None = "2",
 ):
     data = {"role": role}
-    if programme:
-        data["programme"] = programme
-    if year:
-        data["year"] = year
     if isinstance(content, str):
         content = content.encode("utf-8")
     return client.post(
@@ -114,8 +108,7 @@ def test_import_creates_students_with_their_own_passwords(client: TestClient):
     passwords = [u["temporary_password"] for u in body["created"]]
     assert len(set(passwords)) == 2
     login = log_in(client, "lisa.peeters@student.vives.be", passwords[0])
-    assert login.json()["user"]["programme"] == "Electronics-ICT"
-    assert login.json()["user"]["year"] == "2"
+    assert login.json()["user"]["role"] == "student"
     assert login.json()["user"]["must_change_password"] is True
 
 
@@ -123,7 +116,7 @@ def test_import_reads_semicolons_and_a_bom(client: TestClient):
     headers = ready_to_work(client, "superuser")
     content = "﻿Voornaam;Achternaam;E-mail\r\nAnn;Janssens;ann@vives.be\r\n"
 
-    response = import_csv(client, headers, content, "teacher", None, None)
+    response = import_csv(client, headers, content, "teacher")
 
     assert response.status_code == 200, response.text
     created = response.json()["created"]
@@ -162,15 +155,6 @@ def test_import_skips_bad_lines_and_reports_why(client: TestClient):
         (5, "not-an-email is not a valid email address."),
         (6, "A line needs 3 values: Firstname,Lastname,email."),
     ]
-
-
-def test_import_of_students_needs_programme_and_year(client: TestClient):
-    headers = ready_to_work(client, "superuser")
-
-    response = import_csv(client, headers, "Lisa,Peeters,lisa@x.be\n", year=None)
-
-    assert response.status_code == 422
-    assert response.json()["detail"] == "A Student needs a Programme and a Year."
 
 
 @pytest.mark.parametrize(

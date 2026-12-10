@@ -36,7 +36,7 @@ async def test_teacher_archives_and_restores_a_project(user: User):
     # Read-only, with the former Member listed as a Maker.
     await eventually(lambda: status_badge(user) == "Archived")
     await user.should_see("Made by")
-    await user.should_see("Student Account — Electronics-ICT, year 1")
+    await user.should_see("Student Account")
     await user.should_not_see(marker="save-project")
     await user.should_not_see(marker="add-member")
 

@@ -16,6 +16,19 @@ Numbers like #24 are GitHub issues or pull requests on [vives-project-xp/Project
 
 Newest first. Each request has the same four parts: **Before**, **Asked**, **Changed**, **Where**.
 
+### R20. No Programme and Year any more (2026-12-10)
+
+**Before.** Every Student had a Programme (from a list the Superuser managed) and a Year (1, 2, 3 or International). VIVES login read both from Authentik attributes and refused a Student without them ("Your programme or year is missing"), so Students whose Authentik account had no such attributes couldn't log in.
+
+**Asked.** *"we would like to remove year & programme information, its not needed, so that way login also works"*.
+
+**Changed.**
+- Programme and Year are gone everywhere: the Programmes screen and menu item, the fields in New user, User details and Import CSV, the Programme/Year filters and columns on Members, Users and Top 3, and "Made by" lists only names.
+- VIVES login needs only the Role group. Programme/Year attributes that Authentik still sends are ignored, and the two attribute-name fields left the VIVES login screen.
+- Migration `0038` drops `users.programme`, `users.year`, the `programmes` table and the two attribute names. The values are still in the backups taken before the change.
+
+**Where.** #179; `models.py`, `services/users.py`, `services/vives_login.py`, `api/users.py`, `api/students.py`, `api/top3.py`, `api/projects.py`, `api/vives_login.py`; `programmes.py` (api, service, page) deleted; `users_page.py`, `user_import.py`, `members_page.py`, `top3_page.py`, `projects_page.py`, `vives_login_page.py`, `shell.py`; `docs/authentik.md`, `CONTEXT.md`.
+
 ### R19. The Project page in two columns, the Chat as an icon (2026-12-03)
 
 **Before.** The Project page was one long column of cards on the left half of the screen, with an outlined **CHAT** button far away at the top right. A Client's Project page had no way to the Chat except the menu.
@@ -310,6 +323,12 @@ After the MVP went live, the team tried it and listed what bothered them. The li
 ## History by date
 
 Newest first. "Live" means deployed to the VIVES VM by the Deploy workflow. "Migration" is the Alembic database version after that change.
+
+### 2026-12-10
+
+| | What | Issue | PR |
+|---|---|---|---|
+| Changed | **R20, Programme and Year removed:** no Programmes screen, no Programme/Year fields, filters or columns, "Made by" lists names only; VIVES login needs only the Role group, so Students without `programme`/`year` attributes in Authentik can log in; migration `0038` | #179 | |
 
 ### 2026-12-03
 
