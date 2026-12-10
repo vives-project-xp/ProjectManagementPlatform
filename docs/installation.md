@@ -212,7 +212,7 @@ All settings are environment variables, read from `.env` by Docker Compose (`com
 | `SITE_URL` | `https://10.20.10.33` | The site's address as people type it: links in emails, VIVES login's redirect URI (`SITE_URL` + `/auth/callback`), the Break-glass link. Always set it |
 | `COMPOSE_FILE` | (only `compose.yml`) | Extra Compose files, e.g. a server's own ingress: `compose.yml:/path/to/override.yaml` |
 | `BACKUP_PATH` | `/opt/pmp/backups` | Where the backup service writes (outside the runner's checkout, which is wiped on every deploy) |
-| `DEMO_TOOLS` | `false` | `true` adds two buttons for a live demo: **Make the AI suggestion now** and **Publish now (demo)**. Temporary; switch it off after the demo |
+| `DEMO_TOOLS` | `false` | `true` adds buttons for a live demo: **Make the AI suggestion now**, **Make the slideshow now**, **Publish now** and **Send now**. Temporary; switch it off after the demo |
 | `PUBLIC_MEDIA_URL` | empty | `https://<public hostname>` once `/social/<code>` is reachable from the internet; switches on Instagram photo posts and the TikTok inbox (ADR 0010) |
 
 ### Integrations (all optional)
